@@ -67,7 +67,7 @@ test("order snapshots preserve the database tier price and line total", async ()
     assert.equal(snapshot.items[0].unitPrice, 24000);
     assert.equal(snapshot.items[0].lineTotal, 120000);
     assert.equal(snapshot.subtotal, 120000);
-    assert.equal(snapshot.totalAmount, 122500);
+    assert.equal(snapshot.totalAmount, 120000);
 });
 
 test("order snapshots preserve the base price for single-priced products", async () => {
@@ -75,7 +75,7 @@ test("order snapshots preserve the base price for single-priced products", async
     const snapshot = await buildOrderSnapshot([{ productId: product._id, quantity: 5 }], { find: async () => [product] });
     assert.equal(snapshot.items[0].unitPrice, 25000);
     assert.equal(snapshot.items[0].lineTotal, 125000);
-    assert.equal(snapshot.totalAmount, 127500);
+    assert.equal(snapshot.totalAmount, 125000);
 });
 
 test("validateProductPricing enforces the explicit pricing mode", () => {

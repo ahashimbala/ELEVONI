@@ -8,6 +8,8 @@ import {
 import { verifyToken, requireRole } from '../middleware/auth.js';
 import { createHouseSale, listHouseSales } from '../controllers/houseSalesController.js';
 import { listPrivacyRequests, updatePrivacyRequest } from '../controllers/privacyRequestController.js';
+import { listBuyerRequirementInterests } from '../controllers/buyerRequirementsController.js';
+import { listMarketplaceDeals, createMarketplaceQuote, updateMarketplaceDeal, getMarketplaceSettings, updateMarketplaceSettings } from '../controllers/marketplaceDealController.js';
 
 const router = express.Router();
 
@@ -24,6 +26,12 @@ router.get('/natlas-usage', getNAtlasUsageStats);
 router.post('/house-sales', createHouseSale);
 router.get('/house-sales', listHouseSales);
 router.get('/privacy-requests', listPrivacyRequests);
+router.get('/marketplace/buyer-interests', listBuyerRequirementInterests);
+router.get('/marketplace/settings', getMarketplaceSettings);
+router.put('/marketplace/settings', updateMarketplaceSettings);
+router.get('/marketplace/deals', listMarketplaceDeals);
+router.post('/marketplace/quotes', createMarketplaceQuote);
+router.patch('/marketplace/deals/:id', updateMarketplaceDeal);
 router.patch('/privacy-requests/:id', updatePrivacyRequest);
 
 export default router;

@@ -213,21 +213,14 @@ export const createVendorProduct = async(req, res, next) => {
     try {
         const {
             name,
-            description = "",
             price,
             category,
             subcategory = "",
             unitOfMeasure = "kg",
-            stockQuantity = 0,
             images = [],
             media = [],
-            originLocation = {},
-            species = "",
-            condition = "",
-            productionMethod = "",
             weightRange = "",
-            sector = "",
-            availability = ""
+            sector = ""
         } = req.body || {};
 
         if (
@@ -247,27 +240,22 @@ export const createVendorProduct = async(req, res, next) => {
             });
         }
 
-        if ((sector && !["Livestock", "Aquaculture", "Fisheries", "Food Crops"].includes(sector)) || (availability && !["Available", "Pre-order", "Seasonal", "Out of stock"].includes(availability))) {
-            return res.status(400).json({ success: false, message: "Choose a valid sector and availability status" });
+        if (sector && !["Livestock", "Aquaculture", "Fisheries", "Food Crops"].includes(sector)) {
+            return res.status(400).json({ success: false, message: "Choose a valid product sector" });
         }
 
         if (
-            (species && (typeof species !== "string" || species.trim().length > 80)) ||
-            (condition && (!PRODUCT_CONDITIONS.includes(condition))) ||
-            (productionMethod && (!PRODUCTION_METHODS.includes(productionMethod))) ||
             (weightRange && (typeof weightRange !== "string" || weightRange.trim().length > 60)) ||
             !PRODUCT_UNITS.includes(unitOfMeasure) ||
             !Array.isArray(images) ||
             images.some((image) => typeof image !== "string" || !/^https?:\/\//i.test(image)) ||
             !Array.isArray(media) ||
             media.length > 10 ||
-            media.some((item) => !item || !["image", "video"].includes(item.type) || typeof item.url !== "string" || !/^https?:\/\//i.test(item.url)) ||
-            !Number.isFinite(Number(stockQuantity)) ||
-            Number(stockQuantity) < 0
+            media.some((item) => !item || !["image", "video"].includes(item.type) || typeof item.url !== "string" || !/^https?:\/\//i.test(item.url))
         ) {
             return res.status(400).json({
                 success: false,
-                message: "Images, unit of measure or stock quantity are invalid"
+                message: "Images, media, unit of measure or size information are invalid"
             });
         }
 
@@ -307,24 +295,20 @@ export const createVendorProduct = async(req, res, next) => {
 
         const product = await Product.create({
             name: name.trim(),
-            description: typeof description === "string" ? description.trim() : "",
+            description: "",
             price: Number(price),
             category,
             subcategory,
             unitOfMeasure,
-            stockQuantity: Number(stockQuantity),
+            stockQuantity: 0,
             images: images.length ? images : media.filter((item) => item.type === "image").map((item) => item.url),
             media,
-            species: typeof species === "string" ? species.trim() : "",
-            condition,
-            productionMethod,
             weightRange: typeof weightRange === "string" ? weightRange.trim() : "",
             sector: ["Livestock", "Aquaculture", "Fisheries", "Food Crops"].includes(sector) ? sector : (category === "Fishery Products & Equipment" ? "Fisheries" : category === "Catfish & Aquaculture" ? "Aquaculture" : category === "Food Crops" ? "Food Crops" : "Livestock"),
-            availability: ["Available", "Pre-order", "Seasonal", "Out of stock"].includes(availability) ? availability : (Number(stockQuantity) > 0 ? "Available" : "Out of stock"),
             vendorId: profile._id,
             status: "pending",
             isAvailable: true,
-            originLocation
+            originLocation: { state: profile.state || "FCT Abuja", lga: profile.lga || "" }
         });
 
         return res.status(201).json({
@@ -372,6 +356,10 @@ export const updateVendorProduct = async(req, res, next) => {
         let profile = null;
 
         if (req.auth.role !== "admin") {
+            const removedSupplierFields = ["description", "species", "condition", "productionMethod", "stockQuantity", "availability", "originLocation"];
+            if (removedSupplierFields.some((field) => Object.prototype.hasOwnProperty.call(req.body || {}, field))) {
+                return res.status(400).json({ success: false, message: "Supplier listings now use the approved vendor profile for location and do not accept stock/specification fields in this form." });
+            }
             profile = await profileForUser(currentUserId(req));
 
             if (!profile || profile.status !== "approved" || String(product.vendorId) !== String(profile._id)) {

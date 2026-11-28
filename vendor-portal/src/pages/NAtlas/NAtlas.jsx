@@ -399,16 +399,10 @@ export default function NAtlas() {
     try {
       const payload = {
         name: draft.name.trim(),
-        description: draft.description || "",
         price: Number(draft.price),
         category: draft.category,
         subcategory: draft.subcategory,
         unitOfMeasure: draft.unit,
-        stockQuantity: Number(draft.quantity),
-        originLocation: { state: draft.originState.trim(), lga: draft.originLga || "" },
-        species: draft.species || "",
-        condition: draft.condition || "",
-        productionMethod: draft.productionMethod || "",
         weightRange: draft.weightRange || "",
       };
       const response = await assistantApi.post("/api/products/vendor", payload);

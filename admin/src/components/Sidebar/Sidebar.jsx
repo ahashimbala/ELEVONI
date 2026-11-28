@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: "/natlas-usage", label: "Legacy N-ATLaS Usage", icon: "◉" },
   { to: "/reviews", label: "Reviews", icon: "☆" },
   { to: "/marketplace-products", label: "Marketplace listings", icon: "◈" },
+  { to: "/marketplace-operations", label: "Marketplace operations", icon: "₦" },
   { to: "/vendors", label: "Vendor applications", icon: "♙" },
   { to: "/privacy-requests", label: "Privacy requests", icon: "⚿" },
 ];

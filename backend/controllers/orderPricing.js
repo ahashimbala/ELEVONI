@@ -106,8 +106,10 @@ const buildOrderSnapshot = async (
             sellerBusinessName
         });
     }
-    const deliveryFee = subtotal > 0 ? 2500 : 0;
-    return { items: snapshotItems, subtotal, deliveryFee, totalAmount: subtotal + deliveryFee, currency: "NGN" };
+    // Smoked-catfish checkout currently charges product value only.
+    // Keep the legacy field in stored orders for backward compatibility.
+    const deliveryFee = 0;
+    return { items: snapshotItems, subtotal, deliveryFee, totalAmount: subtotal, currency: "NGN" };
 };
 
 const calculateOrderAmount = async (items) => (await buildOrderSnapshot(items)).totalAmount;

@@ -18,16 +18,16 @@ const response = () => ({ statusCode: 200, body: null, status(code) { this.statu
 
 const serverSummary = {
     items: [{ productId: "product-A", quantity: 2, unit: "kg", unitPrice: 1000, lineTotal: 2000 }],
-    subtotal: 2000, deliveryFee: 2500, totalAmount: 4500, currency: "NGN"
+    subtotal: 2000, deliveryFee: 0, totalAmount: 2000, currency: "NGN"
 };
 
 test("the server quote stays authoritative for the delivery fee and total", async () => {
     const product = { _id: "fish-1", name: "Smoked Catfish", price: 25000, pricingMode: "tiered", pricingTiers: tiers };
     const snapshot = await buildOrderSnapshot([{ productId: product._id, quantity: 5 }], { find: async () => [product] });
     assert.equal(snapshot.subtotal, 120000);
-    assert.equal(snapshot.deliveryFee, 2500);
-    assert.equal(snapshot.totalAmount, snapshot.subtotal + snapshot.deliveryFee);
-    assert.equal(snapshot.totalAmount, 122500);
+    assert.equal(snapshot.deliveryFee, 0);
+    assert.equal(snapshot.totalAmount, snapshot.subtotal);
+    assert.equal(snapshot.totalAmount, 120000);
 });
 
 test("cart quote endpoint returns the server summary and ignores client-provided money fields", async () => {
@@ -43,8 +43,8 @@ test("cart quote endpoint returns the server summary and ignores client-provided
     };
     await handlers.quoteOrder(req, res);
     assert.equal(res.body.success, true);
-    assert.equal(res.body.data.deliveryFee, 2500);
-    assert.equal(res.body.data.totalAmount, 4500);
+    assert.equal(res.body.data.deliveryFee, 0);
+    assert.equal(res.body.data.totalAmount, 2000);
     assert.equal(res.body.data.subtotal, 2000);
 });
 

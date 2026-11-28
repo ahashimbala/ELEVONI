@@ -1,0 +1,10 @@
+import express from "express";
+import { getBuyerMarketplaceQuote, acceptBuyerMarketplaceQuote, rejectBuyerMarketplaceQuote, submitBuyerTransferEvidence } from "../controllers/marketplaceDealController.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
+const router = express.Router();
+const limiter = createRateLimiter({ windowMs: 10 * 60_000, max: 12, keyPrefix: "marketplace-quote-public" });
+router.get("/:reference", limiter, getBuyerMarketplaceQuote);
+router.post("/:reference/accept", limiter, acceptBuyerMarketplaceQuote);
+router.post("/:reference/reject", limiter, rejectBuyerMarketplaceQuote);
+router.post("/:reference/transfer-reference", limiter, submitBuyerTransferEvidence);
+export default router;

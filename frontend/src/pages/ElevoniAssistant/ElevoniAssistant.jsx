@@ -5,7 +5,7 @@ import axios from "axios";
 import { FaMicrophone, FaStop, FaVolumeUp, FaPaperPlane, FaArrowRight } from "react-icons/fa";
 import { resolveApiBaseUrl } from "../../utils/apiBase";
 import { formatNaira, marketplaceEnquiryUrl } from "../../utils/marketplace";
-import { ELEVONI_SMOKED_CATFISH_WHATSAPP_PHONE } from "../../config/contact.js";
+import { ELEVONI_MARKETPLACE_ENQUIRY_PHONE } from "../../config/contact.js";
 import { ASSISTANT_CLIENT_TIMEOUT_MS, ASSISTANT_TRANSCRIPTION_TIMEOUT_MS } from "../../../../shared/assistantConfig.mjs";
 import { getAssistantVisitorId } from "../../../../shared/assistantVisitor.mjs";
 import { StoreContext } from "../../context/StoreContext";
@@ -43,7 +43,7 @@ function ListingCard({ listing }) {
     : listing.image.startsWith("/") ? `${API}${listing.image}` : `${API}/images/${listing.image}`;
   const isDirect = listing.source === "direct";
   const enquiryUrl = isDirect
-    ? `https://wa.me/${ELEVONI_SMOKED_CATFISH_WHATSAPP_PHONE}?text=${encodeURIComponent(`Hello Elevoni Farms, I would like to enquire about ${listing.name}. Please confirm current availability and delivery arrangements.`)}`
+    ? `https://wa.me/${ELEVONI_MARKETPLACE_ENQUIRY_PHONE}?text=${encodeURIComponent(`Hello Elevoni Farms, I would like to enquire about ${listing.name}. Please confirm current availability and delivery arrangements.`)}`
     : marketplaceEnquiryUrl({ name: listing.name, vendorId: { businessName: listing.vendorName } });
   return (
     <article className="elevoni-assistant-listing">

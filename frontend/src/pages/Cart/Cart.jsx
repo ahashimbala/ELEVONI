@@ -159,13 +159,6 @@ const Cart = () => {
               <hr />
 
               <div className="cart-total-details">
-                <p>Delivery Fee</p>
-                <p>₦{quote.deliveryFee.toLocaleString()}</p>
-              </div>
-
-              <hr />
-
-              <div className="cart-total-details">
                 <b>Total</b>
                 <b>₦{quote.totalAmount.toLocaleString()}</b>
               </div>
@@ -173,7 +166,7 @@ const Cart = () => {
           ) : (
             <p>
               {quoteError ||
-                "Your delivery fee and order total will be confirmed at checkout."}
+                "Your order total will be confirmed at checkout."}
             </p>
           )}
 

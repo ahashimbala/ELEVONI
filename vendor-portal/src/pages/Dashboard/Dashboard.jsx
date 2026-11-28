@@ -7,16 +7,6 @@ import { LEGACY_PRODUCT_SUBCATEGORIES, PRODUCT_CATEGORIES as CATEGORIES, SUBCATE
 import { AuthContext } from "../../context/auth-context";
 import "./Dashboard.css";
 
-const CONDITIONS = ["Live", "Fresh", "Frozen", "Smoked", "Dried", "Processed"];
-
-const CROP_CONDITIONS = ["Fresh", "Dried", "Processed"];
-
-const PRODUCTION_METHODS = ["Farm-raised", "Wild-caught", "Free-range", "Caged", "Other"];
-
-const CROP_PRODUCTION_METHODS = ["Irrigated", "Rain-fed", "Organic", "Greenhouse", "Other"];
-
-const AVAILABILITY_OPTIONS = ["Available", "Pre-order", "Seasonal", "Out of stock"];
-
 const FOCUS_FOR_SUBCATEGORY = {
     Poultry: "poultry",
     Cattle: "cattle",
@@ -46,12 +36,6 @@ const subcategoryOptionsFor = (category, focus = [], currentSubcategory = "") =>
     return options;
 };
 
-const conditionsForCategory = (category) =>
-    category === "Food Crops" ? CROP_CONDITIONS : CONDITIONS;
-
-const productionMethodsForCategory = (category) =>
-    category === "Food Crops" ? CROP_PRODUCTION_METHODS : PRODUCTION_METHODS;
-
 const UNITS = [
     "kg",
     "gram",
@@ -67,17 +51,11 @@ const UNITS = [
 
 const blankForm = {
     name: "",
-    description: "",
     price: "",
     category: "Livestock & Meat",
     subcategory: "Cattle",
     unitOfMeasure: "kg",
-    stockQuantity: "",
-    species: "",
-    condition: "",
-    productionMethod: "",
     weightRange: "",
-    availability: "",
     images: "",
     media: [],
 };
@@ -259,7 +237,6 @@ const Dashboard = () => {
 
         setForm({
             name: product.name || "",
-            description: product.description || "",
             price: String(product.price ?? ""),
             category:
                 product.category ||
@@ -273,12 +250,7 @@ const Dashboard = () => {
                 )[0] ||
                 "",
             unitOfMeasure: product.unitOfMeasure || "kg",
-            stockQuantity: String(product.stockQuantity ?? ""),
-            species: product.species || "",
-            condition: product.condition || "",
-            productionMethod: product.productionMethod || "",
             weightRange: product.weightRange || "",
-            availability: product.availability || "",
             images: Array.isArray(product.images)
                 ? product.images.join("\n")
                 : "",
@@ -509,18 +481,8 @@ const Dashboard = () => {
         }
 
         const price = Number(form.price);
-        const stockQuantity = Number(form.stockQuantity || 0);
-
-        if (
-            !form.name.trim() ||
-            !Number.isFinite(price) ||
-            price <= 0 ||
-            !Number.isFinite(stockQuantity) ||
-            stockQuantity < 0
-        ) {
-            toast.error(
-                "Enter a product name, a price above zero, and a valid stock quantity."
-            );
+        if (!form.name.trim() || !Number.isFinite(price) || price <= 0) {
+            toast.error("Enter a product name and a price above zero.");
             return;
         }
 
@@ -533,17 +495,11 @@ const Dashboard = () => {
 
         const payload = {
             name: form.name.trim(),
-            description: form.description.trim(),
             price,
             category: form.category,
             subcategory: form.subcategory,
             unitOfMeasure: form.unitOfMeasure,
-            stockQuantity,
-            species: form.species.trim(),
-            condition: form.condition,
-            productionMethod: form.productionMethod,
             weightRange: form.weightRange.trim(),
-            availability: form.availability,
             images: form.media
                 .filter((item) => item.type === "image")
                 .map((item) => item.url),
@@ -782,19 +738,6 @@ const Dashboard = () => {
                                         />
                                     </label>
 
-                                    <label>
-                                        Description
-
-                                        <textarea
-                                            name="description"
-                                            value={form.description}
-                                            onChange={updateField}
-                                            rows="3"
-                                            maxLength={1500}
-                                            placeholder="Describe the product, quality and packaging"
-                                        />
-                                    </label>
-
                                     <div className="vendor-form-row">
                                         <label>
                                             Price (₦)
@@ -869,97 +812,11 @@ const Dashboard = () => {
                                         </label>
                                     </div>
 
-                                     <div className="vendor-form-row">
-                                         <label>
-                                             {isFoodCrops ? "Crop variety" : "Species"}
-
-                                             <input
-                                                 name="species"
-                                                 value={form.species}
-                                                 onChange={updateField}
-                                                 maxLength={80}
-                                                 placeholder={isFoodCrops ? "e.g. Yellow maize" : "e.g. Clarias catfish"}
-                                             />
-                                         </label>
-
-                                         <label>
-                                             Condition
-
-                                             <select
-                                                 name="condition"
-                                                 value={form.condition}
-                                                 onChange={updateField}
-                                             >
-                                                 <option value="">Not specified</option>
-                                                 {conditionsForCategory(form.category).map((item) => (
-                                                     <option key={item}>
-                                                         {item}
-                                                     </option>
-                                                 ))}
-                                             </select>
-                                         </label>
-                                     </div>
-
-                                     <div className="vendor-form-row">
-                                         <label>
-                                             {isFoodCrops ? "Growing method" : "Production method"}
-
-                                             <select
-                                                 name="productionMethod"
-                                                 value={form.productionMethod}
-                                                 onChange={updateField}
-                                             >
-                                                 <option value="">Not specified</option>
-                                                 {productionMethodsForCategory(form.category).map((item) => (
-                                                     <option key={item}>
-                                                         {item}
-                                                     </option>
-                                                 ))}
-                                             </select>
-                                         </label>
-
-                                         <label>
-                                             {isFoodCrops ? "Pack size / size range" : "Weight / size range"}
-
-                                             <input
-                                                 name="weightRange"
-                                                 value={form.weightRange}
-                                                 onChange={updateField}
-                                                 maxLength={60}
-                                                 placeholder={isFoodCrops ? "e.g. 50 kg bag" : "e.g. 1–2 kg"}
-                                             />
-                                         </label>
-                                     </div>
-
-                                     <div className="vendor-form-row">
-                                         <label>
-                                             Available stock
-
-                                             <input
-                                                 name="stockQuantity"
-                                                 type="number"
-                                                 min="0"
-                                                 step="any"
-                                                 value={form.stockQuantity}
-                                                 onChange={updateField}
-                                             />
-                                         </label>
-
-                                         <label>
-                                             Availability
-
-                                             <select
-                                                 name="availability"
-                                                 value={form.availability}
-                                                 onChange={updateField}
-                                             >
-                                                 <option value="">Use stock quantity</option>
-                                                 {AVAILABILITY_OPTIONS.map((item) => (
-                                                     <option key={item}>{item}</option>
-                                                 ))}
-                                             </select>
-                                         </label>
-                                     </div>
+                                    <div className="vendor-location-summary">
+                                        <strong>Listing location</strong>
+                                        <span>{[application?.lga, application?.state].filter(Boolean).join(", ") || "Complete your vendor profile location before submitting a listing."}</span>
+                                        <small>Location is taken from your approved vendor profile.</small>
+                                    </div>
 
                                     <div className="vendor-media-field">
                                         <label htmlFor="vendor-product-media">

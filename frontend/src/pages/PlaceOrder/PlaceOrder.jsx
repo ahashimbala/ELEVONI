@@ -277,8 +277,6 @@ const PlaceOrder = () => {
           "\n";
       });
       message += "\nSubtotal: NGN " + Number(order.subtotal).toLocaleString();
-      message +=
-        "\nDelivery Fee: NGN " + Number(order.deliveryFee).toLocaleString();
       message += "\nTotal: NGN " + Number(order.amount).toLocaleString();
       message += "\nOrder reference: " + response.data.orderId;
       message += "\n\nName: " + data.firstName + " " + data.lastName;
@@ -430,11 +428,6 @@ const PlaceOrder = () => {
               <div className="cart-total-details">
                 <p>Subtotal</p>
                 <p>NGN {money(quote.subtotal)}</p>
-              </div>
-              <hr />
-              <div className="cart-total-details">
-                <p>Delivery Fee</p>
-                <p>NGN {money(quote.deliveryFee)}</p>
               </div>
               <hr />
               <div className="cart-total-details">

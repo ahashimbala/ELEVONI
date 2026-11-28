@@ -14,6 +14,7 @@ import "react-toastify/dist/ReactToastify.css";
 import Reviews from "./pages/Reviews/Reviews";
 import Vendors from "./pages/Vendors/Vendors";
 import MarketplaceProducts from "./pages/MarketplaceProducts/MarketplaceProducts";
+import MarketplaceOperations from "./pages/MarketplaceOperations/MarketplaceOperations";
 import HouseSales from "./pages/HouseSales/HouseSales";
 import NAtlasUsage from "./pages/NAtlasUsage/NAtlasUsage";
 import PrivacyRequests from "./pages/PrivacyRequests/PrivacyRequests";
@@ -42,7 +43,7 @@ const AdminApp = () => {
           <Route path="/privacy-requests" element={<PrivacyRequests url={url} />} />
           <Route path="/reviews" element={<Reviews url={url} />} />
           <Route path="/vendors" element={<Vendors url={url} />} />
-          <Route path="/marketplace-products" element={<MarketplaceProducts url={url} />} />
+          <Route path="/marketplace-products" element={<MarketplaceProducts url={url} />} />\n          <Route path="/marketplace-operations" element={<MarketplaceOperations url={url} />} />
           <Route path="/add" element={<AddProduct url={url} />} />
           <Route path="/edit/:id" element={<EditProduct url={url} />} />
           <Route path="/add-media/:id" element={<AddMedia url={url} />} />

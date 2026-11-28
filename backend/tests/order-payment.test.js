@@ -12,8 +12,8 @@ const address = { firstName: "A", street: "Road", phone: "0800" };
 const quote = {
     items: [{ productId: "product-A", name: "Fresh Catfish", quantity: 2, unit: "kg", unitPrice: 1000, lineTotal: 2000 }],
     subtotal: 2000,
-    deliveryFee: 2500,
-    totalAmount: 4500,
+    deliveryFee: 0,
+    totalAmount: 2000,
     currency: "NGN"
 };
 const response = () => ({ statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
@@ -28,8 +28,8 @@ const inconsistentQuote = (item) => ({
         ...item
     }],
     subtotal: 1000,
-    deliveryFee: 2500,
-    totalAmount: 3500,
+    deliveryFee: 0,
+    totalAmount: 1000,
     currency: "NGN"
 });
 const createValidatingOrderModel = () => {
@@ -83,7 +83,7 @@ test("manual order uses authenticated identity, server snapshot, and unpaid conf
     assert.equal(res.statusCode, 201);
     const saved = FakeOrder.records[0];
     assert.equal(saved.userId, customerId);
-    assert.equal(saved.amount, 4500);
+    assert.equal(saved.amount, 2000);
     assert.equal(saved.payment, false);
     assert.equal(saved.paymentReference, null);
     assert.equal(saved.paymentStatus, "unpaid");
@@ -136,10 +136,10 @@ test("payment initialization creates an owner-bound order and uses its server am
     await handlers.initializePayment(initRequest(), res);
     assert.equal(res.statusCode, 201);
     assert.equal(FakeOrder.records[0].userId, customerId);
-    assert.equal(FakeOrder.records[0].amount, 4500);
+    assert.equal(FakeOrder.records[0].amount, 2000);
     assert.equal(FakeOrder.records[0].paymentStatus, "pending");
     assert.equal(FakeOrder.records[0].payment, false);
-    assert.equal(initialized.amount, 450000);
+    assert.equal(initialized.amount, 200000);
     assert.equal(initialized.email, "customer@example.com");
     assert.equal(res.body.orderId, FakeOrder.records[0]._id);
 });
@@ -207,8 +207,8 @@ test("payment initialization rejects an inconsistent seller snapshot", async() =
 
 test("valid payment verification confirms the matching pending order", async() => {
     FakeOrder.reset();
-    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 4500, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false, orderStatus: "pending" });
-    const paymentClient = { transaction: { verify: async() => ({ data: { reference: "ref-1", status: "success", amount: 450000, currency: "NGN" } }) } };
+    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 2000, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false, orderStatus: "pending" });
+    const paymentClient = { transaction: { verify: async() => ({ data: { reference: "ref-1", status: "success", amount: 200000, currency: "NGN" } }) } };
     const handlers = createPaymentHandlers({ paymentClient, OrderModel: FakeOrder, UserModel: fakeUserModel, snapshotOrder });
     const res = response();
     await handlers.verifyPayment({ auth: { userId: customerId }, body: { orderId: "order-1", reference: "ref-1" } }, res);
@@ -235,7 +235,7 @@ test("invalid order and payment references are rejected before provider verifica
 
 test("payment amount mismatch does not mark the order paid", async() => {
     FakeOrder.reset();
-    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 4500, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false });
+    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 2000, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false });
     const paymentClient = { transaction: { verify: async() => ({ data: { reference: "ref-1", status: "success", amount: 449900, currency: "NGN" } }) } };
     const handlers = createPaymentHandlers({ paymentClient, OrderModel: FakeOrder, UserModel: fakeUserModel, snapshotOrder });
     const res = response();
@@ -247,9 +247,9 @@ test("payment amount mismatch does not mark the order paid", async() => {
 
 test("duplicate successful verification is idempotent", async() => {
     FakeOrder.reset();
-    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 4500, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false });
+    FakeOrder.records.push({ _id: "order-1", userId: customerId, amount: 2000, currency: "NGN", paymentMethod: "paystack", paymentReference: "ref-1", paymentStatus: "pending", payment: false });
     let verifyCalls = 0;
-    const paymentClient = { transaction: { verify: async() => { verifyCalls += 1; return { data: { reference: "ref-1", status: "success", amount: 450000, currency: "NGN" } }; } } };
+    const paymentClient = { transaction: { verify: async() => { verifyCalls += 1; return { data: { reference: "ref-1", status: "success", amount: 200000, currency: "NGN" } }; } } };
     const handlers = createPaymentHandlers({ paymentClient, OrderModel: FakeOrder, UserModel: fakeUserModel, snapshotOrder });
     const req = { auth: { userId: customerId }, body: { orderId: "order-1", reference: "ref-1" } };
     const first = response();

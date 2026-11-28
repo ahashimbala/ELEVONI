@@ -95,3 +95,5 @@
 
 button.vendor-listing-thumb { border: 0; padding: 0; background: transparent; cursor: pointer; }
 button.vendor-listing-thumb:focus-visible { outline: 3px solid #8aa77b; outline-offset: 3px; }
+
+.vendor-location-summary{display:grid;gap:5px;padding:12px 14px;border:1px solid #e2e7df;border-radius:9px;background:#f8faf7;color:#334333;font-size:13px}.vendor-location-summary small{color:#768073;font-size:11px}

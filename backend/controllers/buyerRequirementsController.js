@@ -1,4 +1,5 @@
 import BuyerRequirement from "../models/buyerRequirementModel.js";
+import BuyerRequirementInterest from "../models/buyerRequirementInterestModel.js";
 import Product from "../models/Product.js";
 import vendorProfileModel from "../models/vendorProfileModel.js";
 import { prepareBuyerRequirement, rankRequirementsForVendor, retrieveBuyerRequirementMatches } from "../services/buyerRequirements.js";
@@ -65,14 +66,47 @@ export async function listVendorBuyerMatches(req, res, next) {
         neededBy: requirement.neededBy, maxUnitPrice: requirement.maxUnitPrice,
         condition: requirement.condition, specifications: requirement.specifications,
         preferredLanguage: requirement.preferredLanguage, createdAt: requirement.createdAt,
-        buyerName: requirement.contactConsent ? requirement.buyerName : "Buyer (contact details withheld)",
-        buyerBusinessName: requirement.contactConsent ? requirement.buyerBusinessName : "",
-        buyerContact: requirement.contactConsent ? requirement.buyerContact : "",
-        contactConsent: requirement.contactConsent,
+        // Supplier-facing payload deliberately excludes all buyer identity/contact fields.
+        buyerName: "Buyer (managed by Elevoni)",
       },
       matchedProduct: { id: String(bestProduct._id), name: bestProduct.name, price: bestProduct.price, unit: bestProduct.unitOfMeasure, stockQuantity: bestProduct.stockQuantity },
       score, reasons, stockStatus,
     }));
     return res.status(200).json({ success: true, count: matches.length, data: matches });
+  } catch (error) { return next(error); }
+}
+
+
+export async function expressInterestInBuyerRequirement(req, res, next) {
+  try {
+    const vendorId = req.vendor?.profileId;
+    const { requirementId, productId } = req.body || {};
+    if (!vendorId || !requirementId || !productId ||
+        !/^[a-f0-9]{24}$/i.test(String(requirementId)) ||
+        !/^[a-f0-9]{24}$/i.test(String(productId))) {
+      return res.status(400).json({ success: false, message: "A valid buyer request and your matching listing are required." });
+    }
+    const [requirement, product] = await Promise.all([
+      BuyerRequirement.findOne({ _id: requirementId, status: "open" }).select("_id"),
+      Product.findOne({ _id: productId, vendorId, status: "approved", isAvailable: true }).select("_id")
+    ]);
+    if (!requirement || !product) return res.status(404).json({ success: false, message: "This request or matching listing is no longer available." });
+    const record = await BuyerRequirementInterest.findOneAndUpdate(
+      { requirementId, vendorId },
+      { $setOnInsert: { requirementId, vendorId, productId, status: "submitted" } },
+      { new: true, upsert: true, runValidators: true }
+    );
+    return res.status(201).json({ success: true, message: "Your interest has been sent to Elevoni. We will coordinate with the buyer.", data: { id: record._id, status: record.status } });
+  } catch (error) { return next(error); }
+}
+
+export async function listBuyerRequirementInterests(req, res, next) {
+  try {
+    const records = await BuyerRequirementInterest.find({})
+      .populate("requirementId", "productName category subcategory quantity unit state lga deliveryArea neededBy maxUnitPrice status buyerName buyerContact buyerBusinessName")
+      .populate("vendorId", "businessName contactName phone email state lga")
+      .populate("productId", "name price unitOfMeasure")
+      .sort({ createdAt: -1 }).limit(500).lean();
+    return res.status(200).json({ success: true, count: records.length, data: records });
   } catch (error) { return next(error); }
 }
