@@ -36,6 +36,16 @@ const subcategoryOptionsFor = (category, focus = [], currentSubcategory = "") =>
     return options;
 };
 
+const CONDITIONS_BY_CATEGORY = {
+    "Food Crops": ["Fresh", "Dried", "Processed"],
+    "Poultry & Eggs": ["Live", "Fresh", "Frozen", "Processed"],
+    "Livestock & Meat": ["Live", "Fresh", "Frozen", "Processed"],
+    "Catfish & Aquaculture": ["Live", "Fresh", "Frozen", "Processed"],
+    "Fishery Products & Equipment": ["Fresh", "Frozen", "Smoked", "Dried", "Processed", "Equipment", "Service"],
+};
+const conditionsForCategory = (category) => CONDITIONS_BY_CATEGORY[category] || ["Fresh", "Processed"];
+const productionMethodsForCategory = (category) => category === "Food Crops" ? ["Open field", "Greenhouse", "Hydroponics", "Other"] : ["Farm-raised", "Wild-caught", "Processed", "Other"];
+
 const UNITS = [
     "kg",
     "gram",
