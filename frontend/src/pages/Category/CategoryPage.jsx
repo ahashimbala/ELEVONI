@@ -6,7 +6,6 @@ import "./CategoryPage.css";
 import "../Marketplace/Marketplace.css";
 import FishDisplay from "../../components/FishDisplay/FishDisplay";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard/MarketplaceProductCard";
-import { assets } from "../../assets/assets";
 import { StoreContext } from "../../context/StoreContext";
 import { categoryPath, resolveCategoryEntry } from "../../config/categories.js";
 import {
@@ -28,22 +27,8 @@ const enquiryLink = (name) =>
     `Hello Elevoni Farms, I would like to ask about ${name}.`,
   )}`;
 
-const CategoryCard = ({ card }) => {
-  const imageSrc = card.media?.key ? assets[card.media.key] : null;
-  const [imageFailed, setImageFailed] = useState(false);
-
-  return (
+const CategoryCard = ({ card }) => (
   <article className="subcategory-card">
-    {imageSrc && !imageFailed && (
-      <Link className="subcategory-card-media" to={card.path} aria-label={`Browse ${card.name}`}>
-        <img
-          src={imageSrc}
-          alt={card.media.alt || ""}
-          loading="lazy"
-          onError={() => setImageFailed(true)}
-        />
-      </Link>
-    )}
     <p className="subcategory-card-eyebrow">{card.eyebrow}</p>
     <h3 className="subcategory-card-title">
       <Link to={card.path}>{card.name}</Link>
@@ -57,8 +42,7 @@ const CategoryCard = ({ card }) => {
       <span aria-hidden="true"> ›</span>
     </Link>
   </article>
-  );
-};
+);
 
 const useLivestockCounts = ({
   url,

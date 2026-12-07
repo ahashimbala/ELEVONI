@@ -130,7 +130,9 @@ const buildCategoryCards = ({
         let countStatus = COUNT_STATUS.READY;
 
         if (category.slug === "aquaculture-fishery") {
-            productCount = catalogueCount + (marketplaceCounts.aquaculture || 0);
+            // The public marketplace API already includes Elevoni Direct catalogue
+            // products. Use its combined total instead of adding fish_list again.
+            productCount = marketplaceCounts.aquaculture || 0;
             countStatus = marketplaceCountStatus;
         } else if (category.slug === "livestock" || category.slug === "food-crops") {
             productCount = marketplaceCounts[category.slug] || 0;
@@ -235,9 +237,9 @@ const describeCategoryEntry = (
             entry.slug === "livestock" ||
             entry.slug === "food-crops"
         ) {
-            productCount = entry.slug === "aquaculture-fishery"
-                ? catalogueCount + marketplaceGroupCount
-                : marketplaceGroupCount;
+            // marketplaceGroupCount already includes the public Elevoni Direct
+            // catalogue products returned by the API; don't add them a second time.
+            productCount = marketplaceGroupCount;
             countStatus = marketplaceGroupCountStatus;
         }
     }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./ProductMediaGallery.css";
+import { getVideoThumbnailUrl } from "../../utils/videoThumbnail.js";
 
 const mediaItem = (src, type = "image", thumbnailUrl = "") => ({ type, src, thumbnailUrl });
 
@@ -41,10 +42,6 @@ export const buildProductGallery = (item, url) => {
 };
 
 const mediaLabel = (media) => (media.type === "video" ? "video" : "image");
-const videoPoster = (src = "") => {
-  if (!/res\.cloudinary\.com/i.test(src) || !/\/video\/upload\//i.test(src)) return "";
-  return src.replace("/video/upload/", "/video/upload/so_1,f_jpg/").replace(/\.(mp4|webm|mov|ogg)(\?.*)?$/i, ".jpg$2");
-};
 
 const ProductMediaGallery = ({ item, url }) => {
   const gallery = buildProductGallery(item, url);
@@ -163,7 +160,7 @@ const ProductMediaGallery = ({ item, url }) => {
               ref={inlineVideoRef}
               key={activeMedia.src}
               src={activeMedia.src}
-              poster={activeMedia.thumbnailUrl || videoPoster(activeMedia.src)}
+              poster={getVideoThumbnailUrl(activeMedia.src, activeMedia.thumbnailUrl)}
               controls
               playsInline
               preload="metadata"
@@ -214,25 +211,24 @@ const ProductMediaGallery = ({ item, url }) => {
                   <span className="video-thumbnail-fallback">Video unavailable</span>
                 ) : (
                   <div className="video-thumb-container">
-                    <video
-                      src={entry.src}
-                      poster={entry.thumbnailUrl || videoPoster(entry.src)}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="video-thumbnail"
-                      onLoadedMetadata={(event) => {
-                        const preview = event.currentTarget;
-                        if (Number.isFinite(preview.duration) && preview.duration > 0) {
-                          try {
-                            preview.currentTime = Math.min(0.001, preview.duration / 2);
-                          } catch {
-                            // Keep the browser's initial frame.
-                          }
-                        }
-                      }}
-                      onError={() => failMedia(index)}
-                    />
+                    {getVideoThumbnailUrl(entry.src, entry.thumbnailUrl) ? (
+                      <img
+                        src={getVideoThumbnailUrl(entry.src, entry.thumbnailUrl)}
+                        alt=""
+                        className="video-thumbnail"
+                        loading="lazy"
+                        onError={() => failMedia(index)}
+                      />
+                    ) : (
+                      <video
+                        src={entry.src}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="video-thumbnail"
+                        onError={() => failMedia(index)}
+                      />
+                    )}
                     <div className="play-icon">▶</div>
                   </div>
                 )
@@ -309,7 +305,7 @@ const ProductMediaGallery = ({ item, url }) => {
                 ref={modalVideoRef}
                 key={activeMedia.src}
                 src={activeMedia.src}
-                poster={activeMedia.thumbnailUrl || videoPoster(activeMedia.src)}
+                poster={getVideoThumbnailUrl(activeMedia.src, activeMedia.thumbnailUrl)}
                 controls
                 playsInline
                 preload="metadata"

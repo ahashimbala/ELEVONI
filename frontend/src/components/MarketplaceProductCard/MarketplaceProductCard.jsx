@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { addMarketplaceCartProduct } from "../../utils/marketplaceCart.js";
 import { formatNaira } from "../../utils/marketplace.js";
 import { StoreContext } from "../../context/StoreContext";
+import { getVideoThumbnailUrl } from "../../utils/videoThumbnail.js";
 
 const MarketplaceProductCard = ({ product }) => {
   const [added, setAdded] = useState(false);
@@ -13,9 +14,6 @@ const MarketplaceProductCard = ({ product }) => {
   const image = firstMedia?.url || product.images?.[0];
   const isVideo = firstMedia?.type === "video";
   const directProduct = product._source === "direct_catalogue";
-  const videoPoster = (src = "") => /res\.cloudinary\.com/i.test(src) && /\/video\/upload\//i.test(src)
-    ? src.replace("/video/upload/", "/video/upload/so_1,f_jpg/").replace(/\.(mp4|webm|mov|ogg)(\?.*)?$/i, ".jpg$2")
-    : "";
   const add = async () => {
     if (directProduct) {
       const fish = fish_list.find(item => String(item._id) === String(product._id));
@@ -32,7 +30,7 @@ const MarketplaceProductCard = ({ product }) => {
   };
   return <article className="marketplace-product-card">
     <Link to={`/product/${product._id}${directProduct ? "?source=direct-catalogue" : ""}`} className="marketplace-product-image" aria-label={`View ${product.name}`}>
-      {image ? (isVideo ? <video src={image} poster={firstMedia?.thumbnailUrl || videoPoster(image)} muted playsInline autoPlay loop preload="metadata" /> : <img src={image} alt={product.name} loading="lazy" />) : <div className="marketplace-image-placeholder">✳</div>}
+      {image ? (isVideo && getVideoThumbnailUrl(image, firstMedia?.thumbnailUrl) ? <img src={getVideoThumbnailUrl(image, firstMedia?.thumbnailUrl)} alt={`${product.name} video preview`} loading="lazy" /> : isVideo ? <video src={image} muted playsInline preload="metadata" /> : <img src={image} alt={product.name} loading="lazy" />) : <div className="marketplace-image-placeholder">✳</div>}
       <span className="marketplace-product-category">{product.category}</span>
     </Link>
     <div className="marketplace-product-content">

@@ -5,6 +5,7 @@ import smoked_catfish_img3 from './WhatsApp Image 2026-05-04 at 17.01.06 (2).jpe
 import smoked_catfish_img4 from './WhatsApp Image 2026-05-04 at 17.01.06.jpeg';
 
 import livestockCategory from "./livestock.jfif";
+import farmAnimalDelivery from "./Farm-to-Market Animal Delivery.png";
 
 import other from "./other.jfif";
 
@@ -69,7 +70,8 @@ export const assets = {
     profile_icon,
     logout_icon,
     bag_icon,
-    livestockCategory
+    livestockCategory,
+    farmAnimalDelivery
 };
 
 export const shop_list = [{

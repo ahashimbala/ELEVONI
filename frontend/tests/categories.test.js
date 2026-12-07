@@ -91,7 +91,11 @@ test("empty states never promise that something can be ordered", () => {
 });
 
 test("the homepage cards are built from the configuration", () => {
-  const cards = buildCategoryCards({ categories: listCategories(), catalogueCount: 1 });
+  const cards = buildCategoryCards({
+    categories: listCategories(),
+    catalogueCount: 1,
+    marketplaceCounts: { aquaculture: 1 },
+  });
   assert.equal(cards.length, 3);
   assert.deepEqual(cards.map((card) => card.slug), ["aquaculture-fishery", "livestock", "food-crops"]);
   assert.equal(cards[0].availability.orderable, true);
@@ -106,9 +110,19 @@ test("food crop counts are used when they are available", () => {
     marketplaceCounts: { aquaculture: 1, livestock: 2, "food-crops": 3 },
   });
 
-  assert.equal(cards[0].availability.label, "4 products available");
+  assert.equal(cards[0].availability.label, "1 product available");
   assert.equal(cards[1].availability.label, "2 products available");
   assert.equal(cards[2].availability.label, "3 products available");
+});
+
+
+test("Elevoni Direct catalogue products are not added twice to aquaculture totals", () => {
+  const cards = buildCategoryCards({
+    categories: listCategories(),
+    catalogueCount: 1,
+    marketplaceCounts: { aquaculture: 1 },
+  });
+  assert.equal(cards[0].availability.label, "1 product available");
 });
 
 test("subcategory cards carry their own route and availability", () => {
@@ -191,6 +205,17 @@ test("a food crops entry uses its marketplace group count", () => {
   assert.equal(view.availability.label, "5 products available");
   assert.equal(view.availability.orderable, true);
   assert.equal(view.emptyState, null);
+});
+
+
+test("aquaculture category landing count uses the combined API total once", () => {
+  const entry = resolveCategoryEntry("aquaculture-fishery");
+  const view = describeCategoryEntry(entry, {
+    catalogueCount: 1,
+    marketplaceGroupCount: 1,
+    marketplaceGroupCountStatus: COUNT_STATUS.READY,
+  });
+  assert.equal(view.availability.label, "1 product available");
 });
 
 test("a livestock subcategory entry uses its listing count", () => {
