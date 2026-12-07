@@ -5,7 +5,7 @@ import "./Categories.css";
 
 const CATEGORY_MEDIA = {
   "Catfish & Aquaculture": { src: assets.smoked_catfish_img4, alt: "Smoked catfish" },
-  "Poultry & Eggs": { src: assets.farmAnimalDelivery, alt: "Chicken and farm animals being transported from a farm" },
+  "Poultry & Eggs": { src: assets.eggsAndChicken, alt: "Chicken and farm animals being transported from a farm" },
   "Livestock & Meat": { src: assets.livestockCategory, alt: "Cattle and goats on a farm" },
   "Fishery Products & Equipment": { src: assets.smoked_catfish_img2, alt: "Fishery product" },
   "Food Crops": { src: assets.other, alt: "Food crops at a market" },

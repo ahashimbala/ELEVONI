@@ -6,6 +6,7 @@ import smoked_catfish_img4 from './WhatsApp Image 2026-05-04 at 17.01.06.jpeg';
 
 import livestockCategory from "./livestock.jfif";
 import farmAnimalDelivery from "./Farm-to-Market Animal Delivery.png";
+import eggsAndChicken from "./eggs_and_poultry.jpeg";
 
 import other from "./other.jfif";
 
@@ -54,6 +55,7 @@ export const assets = {
     search_icon,
     basket_icon,
     other,
+    eggsAndChicken,
 
     smoked_catfish_img2,
     smoked_catfish_img3,
