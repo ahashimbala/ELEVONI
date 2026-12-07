@@ -49,6 +49,7 @@ const ProductMediaGallery = ({ item, url }) => {
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
   const [failedMedia, setFailedMedia] = useState({});
+  const [mediaAspectRatio, setMediaAspectRatio] = useState("1 / 1");
   const inlineVideoRef = useRef(null);
   const modalVideoRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -57,6 +58,9 @@ const ProductMediaGallery = ({ item, url }) => {
   const modalTouchStartY = useRef(null);
 
   const safeIndex = Math.min(selected, media.length - 1);
+  const setAspectFromDimensions = (width, height) => {
+    if (width > 0 && height > 0) setMediaAspectRatio(`${width} / ${height}`);
+  };
   const activeMedia = media[safeIndex];
   const activeFailed = failedMedia[safeIndex] || activeMedia.type === "placeholder";
 
@@ -114,6 +118,7 @@ const ProductMediaGallery = ({ item, url }) => {
 
   useEffect(() => {
     pauseVideos();
+    setMediaAspectRatio("1 / 1");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeIndex]);
 
@@ -121,6 +126,7 @@ const ProductMediaGallery = ({ item, url }) => {
     <div className="product-gallery">
       <div
         className="main-media"
+        style={{ aspectRatio: mediaAspectRatio }}
         role="button"
         tabIndex={0}
         aria-label="Open product media gallery"
@@ -164,6 +170,7 @@ const ProductMediaGallery = ({ item, url }) => {
               controls
               playsInline
               preload="metadata"
+              onLoadedMetadata={(event) => setAspectFromDimensions(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
               onError={() => failMedia(safeIndex)}
             />
           </div>
@@ -171,6 +178,7 @@ const ProductMediaGallery = ({ item, url }) => {
           <img
             src={activeMedia.src}
             alt={item.name}
+            onLoad={(event) => setAspectFromDimensions(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
             onError={() => failMedia(safeIndex)}
           />
         )}
@@ -349,7 +357,10 @@ const ProductMediaGallery = ({ item, url }) => {
                   aria-label={`Show media ${index + 1}`}
                 >
                   {entry.type === "video" ? (
-                    <span>▶ Video</span>
+                    <span className="lightbox-video-thumb">
+                      {getVideoThumbnailUrl(entry.src, entry.thumbnailUrl) ? <img src={getVideoThumbnailUrl(entry.src, entry.thumbnailUrl)} alt="" /> : <span>▶ Video</span>}
+                      <span className="lightbox-video-play" aria-hidden="true">▶</span>
+                    </span>
                   ) : (
                     <img src={entry.src} alt="" />
                   )}

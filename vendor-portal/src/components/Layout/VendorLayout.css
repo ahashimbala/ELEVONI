@@ -72,3 +72,14 @@
   .vendor-footer-inner { padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)); }
   .vendor-footer-note { text-align:left; }
 }
+
+
+/* Keep the launch mark contained while the app shell loads; never let the source image expand naturally. */
+.vendor-splash { position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; background:#f7f6ef; color:#3f4935; }
+.vendor-splash-mark { display:grid; place-items:center; width:clamp(96px,24vw,144px); height:clamp(96px,24vw,144px); overflow:hidden; }
+.vendor-splash-mark img { display:block; width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; }
+.vendor-splash p { margin:0; font-size:14px; font-weight:600; letter-spacing:.02em; }
+.vendor-splash-loader { width:34px; height:3px; overflow:hidden; border-radius:999px; background:#e0e4d7; position:relative; }
+.vendor-splash-loader::after { position:absolute; inset:0 auto 0 0; width:45%; border-radius:inherit; background:#7c8760; content:""; animation:vendor-splash-progress 850ms ease-in-out infinite alternate; }
+@keyframes vendor-splash-progress { from { transform:translateX(0); } to { transform:translateX(125%); } }
+@media(prefers-reduced-motion:reduce) { .vendor-splash-loader::after { animation:none; } }

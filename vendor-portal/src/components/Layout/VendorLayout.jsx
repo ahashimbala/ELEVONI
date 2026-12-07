@@ -31,7 +31,7 @@ const VendorLayout = () => {
       <header className="vendor-header">
         <div className="vendor-header-inner">
           <Link to="/" className="vendor-brand" aria-label="Elevoni Vendor Portal home">
-            <span className="vendor-brand-sub">Vendor portal</span>
+            <img className="vendor-brand-logo" src={vendorLogo} alt="Elevoni" /><span className="vendor-brand-divider" aria-hidden="true" /><span className="vendor-brand-sub">Vendor portal</span>
           </Link>
           <nav className="vendor-nav" aria-label="Vendor portal navigation">
             {navigation.map(({ to, label, end }) => (
