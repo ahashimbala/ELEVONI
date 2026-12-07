@@ -41,6 +41,9 @@ const vendorProfileSchema = new mongoose.Schema({
         }
     },
     description: { type: String, default: "", trim: true, maxlength: 1000 },
+    commissionAgreementAccepted: { type: Boolean, required: true, default: false },
+    commissionRateAccepted: { type: Number, required: true, default: 5 },
+    commissionAcceptedAt: { type: Date, default: null },
     status: { type: String, enum: VENDOR_STATUSES, default: "pending", required: true },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
     reviewedAt: { type: Date, default: null },

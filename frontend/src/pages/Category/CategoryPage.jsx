@@ -274,8 +274,7 @@ const CategoryListings = ({ entry, url, onState }) => {
       )}
 
       <p className="marketplace-disclaimer">
-        Marketplace enquiries are not completed orders. Confirm quantity, final price,
-        payment and delivery arrangements before making payment.
+        Marketplace orders are submitted first. Elevoni confirms availability and delivery charges before payment.
       </p>
     </section>
   );

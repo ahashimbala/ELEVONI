@@ -51,6 +51,7 @@ const AuthProvider = ({ children }) => {
         }
 
         const currentUser = userResponse.data.user;
+        if (typeof userResponse.data.token === "string" && userResponse.data.token) persistStoredToken(typeof window !== "undefined" ? window.localStorage : null, userResponse.data.token);
 
         const vendorResponse = await api.get("/api/vendor/me", {
           headers: { token: sessionToken },

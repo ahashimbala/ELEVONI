@@ -296,6 +296,10 @@ const Vendors = ({ url }) => {
                   <dd>{vendorFocusLabel(selected.productFocus)}</dd>
                 </div>
                 <div>
+                  <dt>Commission agreement</dt>
+                  <dd>{selected.commissionAgreementAccepted ? `${selected.commissionRateAccepted || 5}% accepted` : "Not recorded"}{selected.commissionAcceptedAt ? ` · ${formatSubmittedAt(selected.commissionAcceptedAt)}` : ""}</dd>
+                </div>
+                <div>
                   <dt>Submitted</dt>
                   <dd>{formatSubmittedAt(selected.submittedAt)}</dd>
                 </div>

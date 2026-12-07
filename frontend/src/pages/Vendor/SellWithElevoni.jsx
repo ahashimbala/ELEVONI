@@ -32,6 +32,7 @@ const emptyRegistration = {
   lga: "",
   productFocus: [],
   description: "",
+  commissionAgreementAccepted: false,
 };
 
 const emptyApplication = {
@@ -43,6 +44,7 @@ const emptyApplication = {
   lga: "",
   productFocus: [],
   description: "",
+  commissionAgreementAccepted: false,
 };
 
 const withoutKey = (errors, key) => {
@@ -121,15 +123,17 @@ const SellWithElevoni = () => {
   }, [loadSession]);
 
   const updateRegistration = (event) => {
-    const { name, value } = event.target;
-    setRegistration((current) => ({ ...current, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    const nextValue = type === "checkbox" ? checked : value;
+    setRegistration((current) => ({ ...current, [name]: nextValue }));
     setErrors((current) => withoutKey(current, name));
     setFormNotice("");
   };
 
   const updateApplication = (event) => {
-    const { name, value } = event.target;
-    setApplicationForm((current) => ({ ...current, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    const nextValue = type === "checkbox" ? checked : value;
+    setApplicationForm((current) => ({ ...current, [name]: nextValue }));
     setErrors((current) => withoutKey(current, name));
     setFormNotice("");
   };

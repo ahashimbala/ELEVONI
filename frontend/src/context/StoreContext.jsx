@@ -203,9 +203,19 @@ const StoreContextProvider = (props) => {
       await fetchFishList();
       const activeToken = readStoredToken(localStorage);
       if (!activeToken) return;
-      setToken(activeToken);
+      let renewedToken = activeToken;
       try {
-        await loadCartData(activeToken);
+        const sessionResponse = await axios.get(url + "/api/user/me", { headers: { token: activeToken } });
+        if (typeof sessionResponse.data?.token === "string" && sessionResponse.data.token) {
+          persistStoredToken(localStorage, sessionResponse.data.token);
+          renewedToken = sessionResponse.data.token;
+        }
+      } catch (error) {
+        if (isUnauthorizedResponse(error)) { invalidateSession(); return; }
+      }
+      setToken(renewedToken);
+      try {
+        await loadCartData(renewedToken);
       } catch (error) {
         if (isUnauthorizedResponse(error)) {
           invalidateSession();

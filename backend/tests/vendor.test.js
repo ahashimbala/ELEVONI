@@ -215,6 +215,7 @@ const validRegistration = (overrides = {}) => ({
     lga: "Enugu North",
     productFocus: ["poultry", "goats"],
     description: "We raise poultry and goats.",
+    commissionAgreementAccepted: true,
     ...overrides
 });
 
@@ -227,6 +228,7 @@ const validApplication = (overrides = {}) => ({
     lga: "Enugu North",
     productFocus: ["poultry", "goats"],
     description: "We raise poultry and goats.",
+    commissionAgreementAccepted: true,
     ...overrides
 });
 

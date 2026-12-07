@@ -140,3 +140,5 @@
 .password-visibility-toggle { min-height: 36px; padding: 5px 10px; border: 1px solid #d7dbd4; border-radius: 8px; background: #fff; color: #252922; font: inherit; font-size: 13px; cursor: pointer; }
 .password-visibility-toggle:focus-visible { outline: 3px solid #8aa77b; outline-offset: 2px; }
 .login-recovery-link { margin: 0 0 12px; text-align: right; font-size: 13px; }
+
+.vendor-commission-agreement{margin:20px 0;padding:16px;border:1px solid #dfe4da;border-radius:10px;background:#f8faf5}.vendor-commission-agreement legend{padding:0 5px;font-weight:700}.vendor-commission-agreement>p{margin:8px 0 12px;color:#5f6858;font-size:13px;line-height:1.55}.vendor-commission-check{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.55}.vendor-commission-check input{margin-top:3px;width:17px;height:17px;accent-color:#65764c}

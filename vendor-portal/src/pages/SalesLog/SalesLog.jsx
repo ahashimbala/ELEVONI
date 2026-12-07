@@ -1485,6 +1485,7 @@ const SalesLog = () => {
                                                                 sale.salesChannel,
                                                             )}
                                                         </p>
+                                                        <p className="sales-record-source">{sale.recordSource === "platform_order" ? "Elevoni platform order · delivery confirmed" : "Offline / vendor-recorded sale"}{sale.verificationStatus === "verified" ? " · Verified" : " · Unverified"}</p>
                                                     </div>
                                                     <strong className="sales-history-total">
                                                         {formatMoney(

@@ -11,6 +11,7 @@ import { getAssistantVisitorId } from "../../../../shared/assistantVisitor.mjs";
 import { StoreContext } from "../../context/StoreContext";
 import { requestMicrophoneStream, MICROPHONE_PERMISSION_HELP } from "../../utils/microphone.js";
 import "./ElevoniAssistant.css";
+import BuyerRequirementForm from "../../components/BuyerRequirementForm/BuyerRequirementForm";
 
 const API = resolveApiBaseUrl();
 const LANGUAGES = [
@@ -402,7 +403,7 @@ export default function ElevoniAssistant() {
         <p className="elevoni-assistant-disclaimer">Check availability, final price and delivery with the seller before paying.</p>
         <p className="elevoni-assistant-attribution">AI by <strong>OpenAI</strong> <span aria-hidden="true">·</span> Voice by <strong>ElevenLabs</strong></p>
       </section>
-
+      <section className="elevoni-assistant-request-section"><BuyerRequirementForm url={API} /></section>
     </main>
   );
 }

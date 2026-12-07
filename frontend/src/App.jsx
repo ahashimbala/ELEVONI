@@ -19,6 +19,8 @@ import ItemDetails from "./pages/ItemDetails/ItemDetails";
 import CategoryPage from "./pages/Category/CategoryPage";
 import SellWithElevoni from "./pages/Vendor/SellWithElevoni";
 import Marketplace from "./pages/Marketplace/Marketplace";
+import Categories from "./pages/Categories/Categories";
+import MarketplaceCart from "./pages/MarketplaceCart/MarketplaceCart";
 import MarketplaceQuote from "./pages/MarketplaceQuote/MarketplaceQuote";
 import ElevoniAssistant from "./pages/ElevoniAssistant/ElevoniAssistant";
 import Success from "./components/SuccessPage/Success";
@@ -101,7 +103,10 @@ const App = () => {
           <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/category/:slug/:childSlug" element={<CategoryPage />} />
           <Route path="/sell-with-elevoni" element={<SellWithElevoni />} />
-          <Route path="/marketplace" element={<Marketplace />} />\n          <Route path="/marketplace/quote/:reference" element={<MarketplaceQuote />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/marketplace/cart" element={<MarketplaceCart />} />
+          <Route path="/marketplace/quote/:reference" element={<MarketplaceQuote />} />
           <Route path="/assistant" element={elevoniAssistantEnabled ? <ElevoniAssistant /> : <Navigate to="/marketplace" replace />} />
           <Route path="/elevoni-assistant" element={<Navigate to="/assistant" replace />} />
           <Route path="/tinka" element={<Navigate to="/assistant" replace />} />

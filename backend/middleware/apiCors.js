@@ -43,7 +43,7 @@ const corsOptions = {
     },
     credentials: true,
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "token", "X-Elevoni-Visitor-ID"],
+    allowedHeaders: ["Content-Type", "Authorization", "token", "X-Elevoni-Visitor-ID", "Idempotency-Key"],
     exposedHeaders: ["X-Request-ID", "X-Elevoni-Voice", "X-Elevoni-Voice-Provider", "X-Elevoni-Voice-Note"]
 };
 

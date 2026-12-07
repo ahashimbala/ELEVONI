@@ -23,7 +23,7 @@ const VENDOR_SALE_FULFILMENT_STATUSES = Object.freeze([
     "cancelled"
 ]);
 
-const VENDOR_SALE_RECORD_SOURCES = Object.freeze(["farmer_reported"]);
+const VENDOR_SALE_RECORD_SOURCES = Object.freeze(["farmer_reported", "platform_order"]);
 const VENDOR_SALE_VERIFICATION_STATUSES = Object.freeze(["unverified", "verified"]);
 
 const vendorSaleSchema = new mongoose.Schema({

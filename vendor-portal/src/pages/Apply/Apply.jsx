@@ -23,7 +23,7 @@ const STATUS_DETAILS = {
   approved: {
     title: "Application approved",
     message:
-      "Your application is approved. You can submit product listings for separate review; checkout is not enabled for marketplace listings yet.",
+      "Your application is approved. You can submit product listings for separate review. Customer orders are submitted for availability confirmation before payment.",
   },
   rejected: {
     title: "Application not approved",
@@ -49,10 +49,12 @@ const INITIAL_FORM = {
   lga: "",
   productFocus: [],
   description: "",
+  commissionAgreementAccepted: false,
 };
 
 const validateForm = (form, isAuthenticated) => {
   const errors = {};
+  if (form.commissionAgreementAccepted !== true) errors.commissionAgreementAccepted = "Accept the 5% commission agreement to continue.";
 
   if (!isAuthenticated && !form.name.trim()) {
     errors.name = "Enter your full name.";
@@ -133,9 +135,10 @@ const Apply = () => {
   const [message, setMessage] = useState("");
 
   const updateField = (event) => {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
+    const nextValue = type === "checkbox" ? checked : value;
 
-    setForm((current) => ({ ...current, [name]: value }));
+    setForm((current) => ({ ...current, [name]: nextValue }));
     setErrors((current) => {
       if (!current[name]) return current;
       const next = { ...current };
@@ -189,6 +192,7 @@ const Apply = () => {
       lga: form.lga.trim(),
       productFocus: form.productFocus,
       description: form.description.trim(),
+      commissionAgreementAccepted: form.commissionAgreementAccepted === true,
     };
 
     try {
@@ -319,7 +323,7 @@ const Apply = () => {
               <p>{Object.keys(errors).length} {Object.keys(errors).length === 1 ? "field needs" : "fields need"} attention. Select an item below to jump to it.</p>
               <ul>
                 {Object.entries(errors).map(([key, error]) => {
-                  const labels = { name: "Full name", email: "Email address", password: "Password", businessName: "Business or farm name", contactName: "Contact person's name", phone: "Phone number", location: "Business location", state: "State", lga: "Local government area", productFocus: "Product categories", description: "Business description" };
+                  const labels = { name: "Full name", email: "Email address", password: "Password", businessName: "Business or farm name", contactName: "Contact person's name", phone: "Phone number", location: "Business location", state: "State", lga: "Local government area", productFocus: "Product categories", description: "Business description", commissionAgreementAccepted: "5% commission agreement" };
                   const target = key === "productFocus" ? "productFocus-first" : key;
                   return <li key={key}><a href={`#${target}`} onClick={(event) => { event.preventDefault(); const field = document.getElementById(target); field?.focus(); field?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>{labels[key] || key}: {error}</a></li>;
                 })}
@@ -520,6 +524,13 @@ const Apply = () => {
               <p className="vendor-form-error" id="description-error">{errors.description}</p>
             )}
           </div>
+
+          <fieldset className="vendor-commission-agreement" aria-describedby={errors.commissionAgreementAccepted ? "commissionAgreementAccepted-error" : undefined}>
+            <legend>Vendor commission agreement</legend>
+            <p><strong>Elevoni charges a 5% commission</strong> on applicable product sales. It is calculated on the product subtotal and excludes delivery charges.</p>
+            <label className="vendor-commission-check" htmlFor="commissionAgreementAccepted"><input id="commissionAgreementAccepted" name="commissionAgreementAccepted" type="checkbox" checked={form.commissionAgreementAccepted === true} onChange={updateField} aria-invalid={Boolean(errors.commissionAgreementAccepted)} aria-describedby={errors.commissionAgreementAccepted ? "commissionAgreementAccepted-error" : undefined}/><span>I understand and agree to Elevoni’s 5% commission on product sales, excluding delivery charges.</span></label>
+            {errors.commissionAgreementAccepted && <p className="vendor-form-error" id="commissionAgreementAccepted-error">{errors.commissionAgreementAccepted}</p>}
+          </fieldset>
 
           {message && (
             <p className="vendor-form-message" role="status" aria-live="polite">

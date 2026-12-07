@@ -5,12 +5,16 @@ import { StoreContext } from "../../context/StoreContext";
 import { isUnauthorizedResponse } from "../../utils/authSession";
 import axios from "axios";
 import { assets } from "../../assets/assets";
+import { toast } from "react-toastify";
 
 const MyOrders = () => {
   const { url, token, invalidateSession } = useContext(StoreContext);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(Boolean(token));
   const [loadError, setLoadError] = useState("");
+  const [marketplaceOrders, setMarketplaceOrders] = useState([]);
+  const [marketplaceLoading, setMarketplaceLoading] = useState(Boolean(token));
+  const [payingOrder, setPayingOrder] = useState("");
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -45,6 +49,36 @@ const MyOrders = () => {
     return () => clearTimeout(timer);
   }, [token, fetchOrders]);
 
+  const fetchMarketplaceOrders = useCallback(async () => {
+    if (!token) { setMarketplaceOrders([]); setMarketplaceLoading(false); return; }
+    setMarketplaceLoading(true);
+    try { const response = await axios.get(url + "/api/marketplace/orders/mine", { headers: { token } }); setMarketplaceOrders(response.data?.data || []); }
+    catch (error) { if (isUnauthorizedResponse(error)) invalidateSession(); else toast.error(error.response?.data?.message || "Marketplace orders could not be loaded."); }
+    finally { setMarketplaceLoading(false); }
+  }, [token,url,invalidateSession]);
+  useEffect(() => { void fetchMarketplaceOrders(); }, [fetchMarketplaceOrders]);
+
+  const cancelMarketplaceOrder = async (order) => {
+    if (!window.confirm(`Cancel marketplace order ${order.reference}?`)) return;
+    try { await axios.post(`${url}/api/marketplace/orders/${order._id}/cancel`, {}, { headers: { token } }); toast.success("Marketplace order cancelled."); await fetchMarketplaceOrders(); }
+    catch (error) { toast.error(error.response?.data?.message || "Unable to cancel this order."); }
+  };
+
+  const payMarketplaceOrder = async (order) => {
+    if (payingOrder || !window.PaystackPop || typeof window.PaystackPop.setup !== "function") { if (!window.PaystackPop) toast.error("Paystack did not load. Please refresh and try again."); return; }
+    setPayingOrder(order._id);
+    try {
+      const initialized = await axios.post(`${url}/api/marketplace/orders/${order._id}/pay/initialize`, {}, { headers: { token } });
+      const payment = initialized.data;
+      const handler = window.PaystackPop.setup({ key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY, email: payment.email, amount: Math.round(Number(payment.amount) * 100), currency: payment.currency || "NGN", ref: payment.reference, callback: async result => {
+        try { await axios.post(`${url}/api/marketplace/orders/${order._id}/pay/verify`, { reference: result.reference }, { headers: { token } }); toast.success("Payment verified successfully."); await fetchMarketplaceOrders(); }
+        catch (error) { toast.error(error.response?.data?.message || "Payment verification failed. Please contact Elevoni if you were charged."); }
+        finally { setPayingOrder(""); }
+      }, onClose: () => { setPayingOrder(""); toast.info("Payment window closed. Your order remains available for payment."); } });
+      handler.openIframe();
+    } catch (error) { setPayingOrder(""); toast.error(error.response?.data?.message || "Unable to start payment."); }
+  };
+
   const handleTrackOnWhatsApp = (order) => {
     const phoneNumber = ELEVONI_SMOKED_CATFISH_WHATSAPP_PHONE;
 
@@ -73,6 +107,11 @@ const MyOrders = () => {
   return (
     <div className="my-orders">
       <h2>My Orders</h2>
+
+      <section className="my-marketplace-orders">
+        <h3>Marketplace orders</h3>
+        {marketplaceLoading ? <p role="status">Loading marketplace orders…</p> : marketplaceOrders.length===0 ? <p>No marketplace orders yet. <a href="/marketplace">Explore products</a></p> : marketplaceOrders.map(order=><article className="my-marketplace-order" key={order._id}><div><strong>{order.reference}</strong><p>{order.items?.map(item=>`${item.productName} × ${item.quantity}`).join(", ")}</p><small>Status: {order.status.replaceAll("_"," ")} · Payment: {order.paymentStatus}</small></div><div><strong>₦{Number(order.amount||0).toLocaleString("en-NG")}</strong>{order.status==="available_for_payment"||order.status==="payment_pending"?<><button type="button" disabled={Boolean(payingOrder)} onClick={()=>payMarketplaceOrder(order)}>{payingOrder===order._id?"Opening payment…":"Pay now with Paystack"}</button>{order.status==="available_for_payment"&&order.paymentStatus==="unpaid"&&<button type="button" className="marketplace-cancel-order" onClick={()=>cancelMarketplaceOrder(order)}>Cancel order</button>}</>:order.status==="pending_availability"?<><small>Elevoni will confirm availability within 2 days.</small><button type="button" className="marketplace-cancel-order" onClick={()=>cancelMarketplaceOrder(order)}>Cancel order</button></>:order.status==="unavailable"?<small>Elevoni marked an item unavailable. Contact support for help.</small>:null}</div></article>)}
+      </section>
 
       <div className="container">
         {loading ? (

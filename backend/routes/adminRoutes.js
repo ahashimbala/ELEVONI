@@ -10,6 +10,7 @@ import { createHouseSale, listHouseSales } from '../controllers/houseSalesContro
 import { listPrivacyRequests, updatePrivacyRequest } from '../controllers/privacyRequestController.js';
 import { listBuyerRequirementInterests } from '../controllers/buyerRequirementsController.js';
 import { listMarketplaceDeals, createMarketplaceQuote, updateMarketplaceDeal, getMarketplaceSettings, updateMarketplaceSettings } from '../controllers/marketplaceDealController.js';
+import { listMarketplaceCustomerOrdersAdmin, updateMarketplaceCustomerOrderAdmin } from '../controllers/marketplaceCustomerOrderController.js';
 
 const router = express.Router();
 
@@ -29,6 +30,8 @@ router.get('/privacy-requests', listPrivacyRequests);
 router.get('/marketplace/buyer-interests', listBuyerRequirementInterests);
 router.get('/marketplace/settings', getMarketplaceSettings);
 router.put('/marketplace/settings', updateMarketplaceSettings);
+router.get('/marketplace/customer-orders', listMarketplaceCustomerOrdersAdmin);
+router.patch('/marketplace/customer-orders/:id', updateMarketplaceCustomerOrderAdmin);
 router.get('/marketplace/deals', listMarketplaceDeals);
 router.post('/marketplace/quotes', createMarketplaceQuote);
 router.patch('/marketplace/deals/:id', updateMarketplaceDeal);

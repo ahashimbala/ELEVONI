@@ -1,0 +1,12 @@
+import express from "express";
+import { verifyToken, requireRole } from "../middleware/auth.js";
+import { createMarketplaceCustomerOrder, listMyMarketplaceOrders, cancelMyMarketplaceOrder } from "../controllers/marketplaceCustomerOrderController.js";
+import { initializeMarketplacePayment, verifyMarketplacePayment } from "../controllers/marketplaceCustomerPaymentController.js";
+const router = express.Router();
+router.use(verifyToken, requireRole("customer", "admin"));
+router.post("/", createMarketplaceCustomerOrder);
+router.get("/mine", listMyMarketplaceOrders);
+router.post("/:id/cancel", cancelMyMarketplaceOrder);
+router.post("/:id/pay/initialize", initializeMarketplacePayment);
+router.post("/:id/pay/verify", verifyMarketplacePayment);
+export default router;

@@ -43,6 +43,7 @@ const parseProductFocus = (value) => {
 // Validates the business fields a vendor submits. Account fields (name, email,
 // password) are validated by the account-registration service instead.
 const validateVendorApplicationFields = (body = {}) => {
+    if (body.commissionAgreementAccepted !== true) return { error: "You must accept Elevoni’s 5% commission agreement before applying." };
     const businessName = trimmedText(body.businessName);
     if (businessName.length < 2 || businessName.length > 120) {
         return { error: "Enter a business or farm name between 2 and 120 characters" };
@@ -85,7 +86,7 @@ const validateVendorApplicationFields = (body = {}) => {
     }
 
     return {
-        fields: { businessName, contactName, phone, location, state, lga, productFocus, description }
+        fields: { businessName, contactName, phone, location, state, lga, productFocus, description, commissionAgreementAccepted: true, commissionRateAccepted: 5, commissionAcceptedAt: new Date() }
     };
 };
 
@@ -117,6 +118,9 @@ const publicVendorApplication = (profile) => ({
     },
     productFocus: (profile.productFocus || []).filter((focus) => VENDOR_PRODUCT_FOCUS.includes(focus)),
     description: profile.description || "",
+    commissionAgreementAccepted: profile.commissionAgreementAccepted === true,
+    commissionRateAccepted: Number(profile.commissionRateAccepted || 5),
+    commissionAcceptedAt: profile.commissionAcceptedAt || null,
     status: profile.status,
     submittedAt: profile.createdAt,
     updatedAt: profile.updatedAt
@@ -155,6 +159,9 @@ const adminVendorSummary = (profile) => ({
         country: profile.farmAddress?.country || "Nigeria"
     },
     productFocus: (profile.productFocus || []).filter((focus) => VENDOR_PRODUCT_FOCUS.includes(focus)),
+    commissionAgreementAccepted: profile.commissionAgreementAccepted === true,
+    commissionRateAccepted: Number(profile.commissionRateAccepted || 5),
+    commissionAcceptedAt: profile.commissionAcceptedAt || null,
     status: profile.status,
     submittedAt: profile.createdAt,
     reviewedAt: profile.reviewedAt || null

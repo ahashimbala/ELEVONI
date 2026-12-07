@@ -35,3 +35,5 @@
 @media(max-width:900px) { .header-hero { grid-template-columns:1fr; gap:32px; } .hero-pricing-card { width:100%; max-width:620px; } .hero-title { max-width:760px; } }
 @media(max-width:520px) { .header-hero { margin-top:18px; padding-bottom:48px; } .hero-eyebrow { font-size:9px; letter-spacing:.07em; } .hero-title { font-size:clamp(36px,11vw,48px); } .hero-search { gap:7px; min-height:56px; } .hero-search-icon { margin-left:8px; font-size:15px; } .hero-search input { font-size:12px; } .hero-search button { gap:6px; min-height:40px; padding:0 10px; font-size:12px; } .hero-cta-group { width:100%; } .btn-primary,.btn-secondary { flex:1; min-width:0; padding:0 12px; font-size:12px; } .hero-product-content { padding:19px; } }
 @media(prefers-reduced-motion:reduce) { .btn-primary,.btn-secondary { transition:none; } }
+
+.hero-search-categories{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid var(--elevoni-line);border-radius:7px;background:#f7f8f5;color:var(--elevoni-sage-dark);text-decoration:none}.hero-search-categories:hover{background:#edf1e8}

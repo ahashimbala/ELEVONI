@@ -15,9 +15,9 @@ const Delivery = () => (
     </p>
 
     <div className="info-callout-box">
-      <h3>Marketplace enquiries are not completed orders</h3>
+      <h3>Availability is confirmed before payment</h3>
       <p>
-        A listing does not by itself confirm stock, a final price, payment terms or delivery. Elevoni and the buyer must confirm these details before treating a marketplace enquiry as an order.
+        Submit your order through Elevoni. Our team confirms availability and delivery charges within 2 days, then contacts you to complete payment through the platform. Do not pay a vendor directly outside the agreed Elevoni process.
       </p>
     </div>
 
@@ -31,7 +31,7 @@ const Delivery = () => (
 
     <h2>For marketplace listings</h2>
     <p>
-      Use the listing enquiry option to ask about current stock and fulfilment. Do not assume that an advertised stock quantity means the item has been independently checked or reserved for you. Do not pay a vendor based solely on a listing; confirm the agreed process with Elevoni first.
+      Add products to your order and submit your delivery details. Elevoni confirms current availability and the delivery fee before enabling Paystack payment. The sale is recorded after successful delivery.
     </p>
 
     <h2>Need to confirm an arrangement?</h2>

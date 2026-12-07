@@ -9,7 +9,7 @@ export const AuthProvider = ({ children, url }) => {
     if (!localStorage.getItem("token")) return;
     api.get(url + "/api/user/me")
       .then(({ data }) => {
-        if (data.success && data.user?.role === "admin") setUser(data.user);
+        if (data.success && data.user?.role === "admin") { setUser(data.user); if (data.token) localStorage.setItem("token", data.token); }
         else localStorage.removeItem("token");
       })
       .catch(() => localStorage.removeItem("token"))

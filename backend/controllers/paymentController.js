@@ -5,7 +5,7 @@ import userModel from "../models/userModel.js";
 import { buildOrderSnapshot } from "./orderPricing.js";
 import { buildOrderBuyerSnapshot } from "../services/orderBuyerSnapshot.js";
 
-const paystack = PaystackJS(process.env.PAYSTACK_SECRET_KEY);
+export const paystack = PaystackJS(process.env.PAYSTACK_SECRET_KEY);
 const orderResponse = (order) => ({
     orderId: order._id,
     amount: order.amount,

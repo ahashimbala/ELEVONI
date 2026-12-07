@@ -68,7 +68,7 @@ const VendorApplicationForm = ({
           <p>{Object.keys(errors).length} {Object.keys(errors).length === 1 ? "issue needs" : "issues need"} your attention before you can continue:</p>
           <ul>
             {Object.entries(errors).map(([key, message]) => {
-              const labels = { name: "Your full name", email: "Email address", password: "Password", businessName: "Business or farm name", contactName: "Contact name", phone: "Phone number", location: "Location", state: "State", lga: "Local government area", productFocus: "Livestock focus", description: "Business description" };
+              const labels = { name: "Your full name", email: "Email address", password: "Password", businessName: "Business or farm name", contactName: "Contact name", phone: "Phone number", location: "Location", state: "State", lga: "Local government area", productFocus: "Livestock focus", description: "Business description", commissionAgreementAccepted: "5% commission agreement" };
               const target = key === "productFocus" ? "vendor-productFocus-poultry" : `vendor-${key}`;
               return <li key={key}><a href={`#${target}`} onClick={(event) => { event.preventDefault(); document.getElementById(target)?.focus(); document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>{labels[key] || key}: {message}</a></li>;
             })}
@@ -219,6 +219,17 @@ const VendorApplicationForm = ({
           </p>
         )}
       </div>
+
+      <fieldset className="vendor-commission-agreement" aria-describedby={errors.commissionAgreementAccepted ? "vendor-commission-error" : undefined}>
+        <legend>Vendor commission agreement</legend>
+        <p><strong>Elevoni charges a 5% commission</strong> on applicable product sales. The commission is calculated on the product subtotal and excludes delivery charges.</p>
+        <label className="vendor-commission-check">
+          <input id="vendor-commissionAgreementAccepted" type="checkbox" name="commissionAgreementAccepted" checked={values.commissionAgreementAccepted === true} onChange={onChange} aria-invalid={Boolean(errors.commissionAgreementAccepted)} aria-describedby={errors.commissionAgreementAccepted ? "vendor-commission-error" : undefined} />
+          <span>I understand and agree to Elevoni’s 5% commission on product sales, excluding delivery charges.</span>
+        </label>
+        {errors.commissionAgreementAccepted && <p className="vendor-field-error" id="vendor-commission-error" role="alert">{errors.commissionAgreementAccepted}</p>}
+      </fieldset>
+
 
       <button type="submit" className="vendor-submit" disabled={busy}>
         {busy

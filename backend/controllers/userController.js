@@ -747,7 +747,7 @@ const currentUser = async(req, res) => {
             });
         }
 
-        return res.json({ success: true, user });
+        return res.json({ success: true, user, token: createToken(user) });
     } catch (error) {
         logSafeError("Current-user lookup failed", error);
 

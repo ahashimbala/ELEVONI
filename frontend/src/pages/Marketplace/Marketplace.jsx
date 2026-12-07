@@ -1,226 +1,34 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link, useSearchParams } from "react-router-dom";
-import { useContext } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { FaSearch, FaThLarge, FaShoppingBag } from "react-icons/fa";
 import { StoreContext } from "../../context/StoreContext";
 import MarketplaceProductCard from "../../components/MarketplaceProductCard/MarketplaceProductCard";
-import { PRODUCT_CATEGORIES, SUBCATEGORIES_BY_CATEGORY } from "../../../../shared/categoryConstants.mjs";
+import { PRODUCT_CATEGORIES } from "../../../../shared/categoryConstants.mjs";
 import { fetchPublicProducts } from "../../utils/marketplace.js";
+import { readMarketplaceCart, MARKETPLACE_CART_EVENT } from "../../utils/marketplaceCart.js";
 import "./Marketplace.css";
-import marketplace from "../../assets/Farm-to-Market Animal Delivery.png"
-import BuyerRequirementForm from "../../components/BuyerRequirementForm/BuyerRequirementForm"
-
-const ALL_TYPES = "All types";
-const CATEGORIES = ["All sectors", ...PRODUCT_CATEGORIES];
-const SUBCATEGORIES = {
-  "All sectors": [ALL_TYPES, ...Object.values(SUBCATEGORIES_BY_CATEGORY).flat()],
-  ...Object.fromEntries(Object.entries(SUBCATEGORIES_BY_CATEGORY).map(([category, values]) => [category, [ALL_TYPES, ...values]])),
-};
-
-const CONDITIONS = [
-  "All conditions",
-  "Live",
-  "Fresh",
-  "Frozen",
-  "Smoked",
-  "Dried",
-  "Processed",
-];
-
-const CROP_CONDITIONS = ["All conditions", "Fresh", "Dried", "Processed"];
-
-const subcategoryOptionsFor = (category) =>
-  SUBCATEGORIES[category] || SUBCATEGORIES["All sectors"];
-
-const conditionOptionsFor = (category, sector) =>
-  category === "Food Crops" || sector === "Food Crops" ? CROP_CONDITIONS : CONDITIONS;
 
 const Marketplace = () => {
   const { url } = useContext(StoreContext);
-  const [searchParams] = useSearchParams();
-  const initialSearch = searchParams.get("search") || "";
-  const [products, setProducts] = useState([]);
-  const [searchInput, setSearchInput] = useState(initialSearch);
-  const [search, setSearch] = useState(initialSearch.trim());
-  const [category, setCategory] = useState("All sectors");
-  const [sectorFilter, setSectorFilter] = useState("All sectors");
-  const [subcategory, setSubcategory] = useState(searchParams.get("subcategory") || ALL_TYPES);
-  const [condition, setCondition] = useState("All conditions");
-  const [species, setSpecies] = useState("");
-  const [stateFilter, setStateFilter] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(0);
-  const [refresh, setRefresh] = useState(0);
-
-  useEffect(() => {
-    const value = searchParams.get("search") || "";
-    // Sync when a new search URL is opened or the user navigates back/forward.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearchInput(value);
-    setSearch(value.trim());
-    setSubcategory(searchParams.get("subcategory") || ALL_TYPES);
-    setPage(1);
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (subcategoryOptionsFor(category).includes(subcategory)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSubcategory(ALL_TYPES);
-  }, [category, subcategory]);
-
-  useEffect(() => {
-    if (conditionOptionsFor(category, sectorFilter).includes(condition)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCondition("All conditions");
-  }, [category, sectorFilter, condition]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchInput.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
-    let current = true;
-    const loadProducts = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const result = await fetchPublicProducts({
-          url,
-          page,
-          limit: 12,
-          search,
-          category: category !== "All sectors" ? category : undefined,
-          sector: sectorFilter !== "All sectors" ? sectorFilter : undefined,
-          subcategory: subcategory !== ALL_TYPES ? subcategory : undefined,
-          condition: condition !== "All conditions" ? condition : undefined,
-          species: category === "Catfish & Aquaculture" || category === "Fishery Products & Equipment" ? species : undefined,
-          state: stateFilter || undefined,
-          minPrice: minPrice || undefined,
-          maxPrice: maxPrice || undefined,
-        });
-        if (!current) return;
-        setProducts(result.products);
-        setTotal(result.total);
-        setPages(result.pages);
-      } catch (loadError) {
-        if (!current) return;
-        setProducts([]);
-        setTotal(0);
-        setPages(0);
-        setError(
-          loadError.response?.data?.message ||
-            loadError.message ||
-            "We couldn’t load marketplace listings. Please try again.",
-        );
-      } finally {
-        if (current) setLoading(false);
-      }
-    };
-    loadProducts();
-    return () => { current = false; };
-  }, [url, search, category, sectorFilter, subcategory, condition, species, stateFilter, minPrice, maxPrice, page, refresh]);
-
-  return (
-    <main className="marketplace-page">
-      <Helmet>
-        <title>Farm Marketplace | Elevoni Farms</title>
-        <meta name="description" content="Explore marketplace listings from approved farms. Confirm availability, price and delivery before ordering." />
-        <link rel="canonical" href="https://elevonifarms.vercel.app/marketplace" />
-      </Helmet>
-
-      <section className="marketplace-hero">
-        <div className="marketplace-hero-copy">
-          <p className="marketplace-eyebrow">Beyond the Elevoni catalogue</p>
-          <h1>Discover food crops, livestock, aquaculture and fishery products from reviewed vendors.</h1>
-          <p>Explore products listed by vendors whose applications and products have passed the relevant review steps. Confirm availability, final price and delivery arrangements with Elevoni before ordering.</p>
-          <Link to="/sell-with-elevoni" className="marketplace-sell-link">Are you a farmer? Apply to sell <span aria-hidden="true">→</span></Link>
-        </div>
-        <div>
-         <img src={marketplace} alt="" />
-        </div>
-      </section>
-
-      <BuyerRequirementForm url={url} />
-
-      <section className="marketplace-catalogue" aria-labelledby="marketplace-listings-title">
-        <div className="marketplace-section-heading">
-          <div>
-            <p className="marketplace-eyebrow">Marketplace</p>
-            <h2 id="marketplace-listings-title">Farm listings</h2>
-          </div>
-          <p className="marketplace-count">{loading ? "Updating listings…" : `${total} ${total === 1 ? "listing" : "listings"}`}</p>
-        </div>
-
-        <div className="marketplace-filters">
-          <label className="marketplace-search-label">
-            <span>Search products</span>
-            <input value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setPage(1); }} placeholder="Try catfish, poultry, maize, yam…" type="search" />
-          </label>
-          <label className="marketplace-category-label">
-            <span>Sector</span>
-            <select value={sectorFilter} onChange={(event) => { setSectorFilter(event.target.value); setPage(1); }}>
-              {['All sectors', 'Livestock', 'Aquaculture', 'Fisheries', 'Food Crops'].map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          <label className="marketplace-category-label">
-            <span>Product category</span>
-            <select value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
-              {CATEGORIES.map((item) => <option key={item} value={item}>{item === 'All sectors' ? 'All categories' : item}</option>)}
-            </select>
-          </label>
-          <label className="marketplace-category-label">
-            <span>Product type</span>
-            <select value={subcategory} onChange={(event) => { setSubcategory(event.target.value); setPage(1); }}>
-              {subcategoryOptionsFor(category).map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          <label className="marketplace-category-label">
-            <span>Condition</span>
-            <select value={condition} onChange={(event) => { setCondition(event.target.value); setPage(1); }}>
-              {conditionOptionsFor(category, sectorFilter).map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          {(category === "Catfish & Aquaculture" || category === "All sectors") && <label className="marketplace-category-label"><span>Species / crop variety</span><input value={species} onChange={(event) => { setSpecies(event.target.value); setPage(1); }} placeholder="e.g. catfish, tilapia, maize" /></label>}
-          <label className="marketplace-category-label"><span>State / location</span><input value={stateFilter} onChange={(event) => { setStateFilter(event.target.value); setPage(1); }} placeholder="e.g. Abuja, Lagos" /></label>
-          <label className="marketplace-category-label"><span>Minimum price (₦)</span><input type="number" min="0" value={minPrice} onChange={(event) => { setMinPrice(event.target.value); setPage(1); }} /></label>
-          <label className="marketplace-category-label"><span>Maximum price (₦)</span><input type="number" min="0" value={maxPrice} onChange={(event) => { setMaxPrice(event.target.value); setPage(1); }} /></label>
-        </div>
-
-        {loading && <div className="marketplace-state" role="status"><span className="marketplace-spinner" />Loading available listings…</div>}
-        {!loading && error && <div className="marketplace-state marketplace-state-error" role="alert"><p>{error}</p><button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button></div>}
-        {!loading && !error && products.length === 0 && (
-          <div className="marketplace-empty">
-            <span className="marketplace-empty-icon" aria-hidden="true">✳</span>
-            <h3>No listings match this search yet.</h3>
-            <p>Try another search or category. New listings appear after the vendor and product review steps are complete.</p>
-            <button type="button" onClick={() => { setSearchInput(""); setCategory("All sectors"); setSectorFilter("All sectors"); setSubcategory(ALL_TYPES); setCondition("All conditions"); setSpecies(""); setStateFilter(""); setMinPrice(""); setMaxPrice(""); setPage(1); }}>Clear filters</button>
-          </div>
-        )}
-
-        {!loading && !error && products.length > 0 && (
-          <div className="marketplace-grid">
-            {products.map((product) => (
-              <MarketplaceProductCard key={product._id} product={product} />
-            ))}
-          </div>
-        )}
-        {!loading && !error && pages > 1 && (
-          <nav className="marketplace-pagination" aria-label="Marketplace pages">
-            <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1}>Previous</button>
-            <span>Page {page} of {pages}</span>
-            <button type="button" onClick={() => setPage((value) => Math.min(pages, value + 1))} disabled={page >= pages}>Next</button>
-          </nav>
-        )}
-        <p className="marketplace-disclaimer">Marketplace enquiries are not completed orders. Confirm quantity, final price, payment and delivery arrangements before making payment.</p>
-      </section>
-    </main>
-  );
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [products,setProducts] = useState([]), [searchInput,setSearchInput] = useState(params.get("search") || ""), [search,setSearch] = useState(params.get("search") || "");
+  const [category,setCategory] = useState(params.get("category") || "");
+  useEffect(()=>{const next=params.get("category")||"";setCategory(next);setSearchInput(params.get("search")||"");setSearch(params.get("search")||"");setPage(1);},[params]);
+  const [loading,setLoading] = useState(true), [error,setError] = useState(""), [total,setTotal] = useState(0), [page,setPage] = useState(1), [pages,setPages] = useState(1), [retry,setRetry] = useState(0), [cartCount,setCartCount] = useState(()=>Object.values(readMarketplaceCart()).reduce((n,x)=>n+Number(x.quantity||0),0));
+  useEffect(()=>{const t=setTimeout(()=>setSearch(searchInput.trim()),220);return()=>clearTimeout(t);},[searchInput]);
+  useEffect(()=>{const update=()=>setCartCount(Object.values(readMarketplaceCart()).reduce((n,x)=>n+Number(x.quantity||0),0));window.addEventListener(MARKETPLACE_CART_EVENT,update);return()=>window.removeEventListener(MARKETPLACE_CART_EVENT,update);},[]);
+  useEffect(()=>{let active=true;setLoading(true);setError("");fetchPublicProducts({url,page,limit:12,search,category:category||undefined}).then(result=>{if(!active)return;setProducts(result.products||[]);setTotal(result.total||0);setPages(result.pages||1);}).catch(e=>{if(!active)return;setError(e.response?.data?.message||"Unable to load products right now.");setProducts([]);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[url,page,search,category,retry]);
+  const chooseCategory = value => {setCategory(value);setPage(1);};
+  return <main className="marketplace-page"><Helmet><title>Explore Products | Elevoni Farms</title><meta name="description" content="Explore products listed by approved agricultural vendors on Elevoni."/><link rel="canonical" href="https://elevonifarms.vercel.app/marketplace"/></Helmet>
+    <section className="marketplace-explore-head"><div><p className="marketplace-eyebrow">Elevoni marketplace</p><h1>Explore products</h1><p>Find products from farmers and agricultural businesses across Nigeria.</p></div><Link className="marketplace-cart-link" to="/marketplace/cart"><FaShoppingBag aria-hidden="true"/> Your order <span>{cartCount}</span></Link></section>
+    <section className="marketplace-search-row" role="search"><FaSearch aria-hidden="true"/><input type="search" value={searchInput} onChange={e=>{setSearchInput(e.target.value);setPage(1);}} placeholder="Search products, farms or categories" aria-label="Search marketplace products"/><button type="button" aria-label="Open all categories" title="Browse categories" onClick={()=>navigate("/categories")}><FaThLarge aria-hidden="true"/></button></section>
+    <section className="marketplace-categories" aria-labelledby="marketplace-categories-title"><div className="marketplace-categories-heading"><h2 id="marketplace-categories-title">Categories</h2><Link to="/categories">View all</Link></div><div className="marketplace-category-scroll"><button type="button" className={!category?"active":""} onClick={()=>chooseCategory("")}>Popular</button>{PRODUCT_CATEGORIES.map(item=><button type="button" key={item} className={category===item?"active":""} onClick={()=>chooseCategory(item)}>{item}</button>)}</div></section>
+    <section className="marketplace-catalogue" aria-labelledby="marketplace-listings-title"><div className="marketplace-section-heading"><div><p className="marketplace-eyebrow">Browse</p><h2 id="marketplace-listings-title">{category||"Popular products"}</h2></div><p className="marketplace-count">{loading?"Loading…":`${total} ${total===1?"product":"products"}`}</p></div>
+      {loading&&<div className="marketplace-state" role="status"><span className="marketplace-spinner"/>Loading products…</div>}{!loading&&error&&<div className="marketplace-state marketplace-state-error" role="alert"><p>{error}</p><button onClick={()=>setRetry(v=>v+1)}>Try again</button></div>}{!loading&&!error&&products.length===0&&<div className="marketplace-empty"><h3>No products found</h3><p>Try another search or category.</p><button onClick={()=>{setSearchInput("");setCategory("");}}>Clear search</button></div>}{!loading&&!error&&products.length>0&&<div className="marketplace-grid">{products.map(product=><MarketplaceProductCard key={product._id} product={product}/>)}</div>}
+      {!loading&&pages>1&&<nav className="marketplace-pagination" aria-label="Product pages"><button disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pages}</span><button disabled={page>=pages} onClick={()=>setPage(p=>p+1)}>Next</button></nav>}
+    </section>
+  </main>;
 };
-
 export default Marketplace;

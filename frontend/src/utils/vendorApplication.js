@@ -23,7 +23,7 @@ const VENDOR_STATUS_COPY = Object.freeze({
     body:
       "Your application has been approved. Your account remains a customer account for now.",
     nextSteps:
-      "Approval does not verify stock or automatically publish products. Approved vendors can submit listings for separate review; checkout is not enabled yet.",
+      "Approval does not verify stock or automatically publish products. Approved vendors can submit listings for separate review. Customer orders are submitted to Elevoni for availability confirmation before payment.",
   },
   rejected: {
     title: "Application not approved",
@@ -66,6 +66,7 @@ const phoneValid = (value) => {
 
 const validateRegistration = (data = {}) => {
   const errors = {};
+  if (data.commissionAgreementAccepted !== true) errors.commissionAgreementAccepted = "Accept the 5% commission agreement to continue";
   if (!trimmed(data.name)) {
     errors.name = "Enter your full name";
   }
@@ -100,6 +101,7 @@ const validateRegistration = (data = {}) => {
 
 const validateApplication = (data = {}) => {
   const errors = {};
+  if (data.commissionAgreementAccepted !== true) errors.commissionAgreementAccepted = "Accept the 5% commission agreement to continue";
   if (trimmed(data.businessName).length < 2 || trimmed(data.businessName).length > MAX_BUSINESS_NAME) {
     errors.businessName = "Enter a business or farm name between 2 and 120 characters";
   }
@@ -143,6 +145,7 @@ const toRegistrationPayload = (data = {}) => ({
         .filter(Boolean)
     : [],
   description: trimmed(data.description),
+  commissionAgreementAccepted: data.commissionAgreementAccepted === true,
 });
 
 const toApplicationPayload = (data = {}) => ({
@@ -159,6 +162,7 @@ const toApplicationPayload = (data = {}) => ({
         .filter(Boolean)
     : [],
   description: trimmed(data.description),
+  commissionAgreementAccepted: data.commissionAgreementAccepted === true,
 });
 
 const readApiError = (error, fallback) =>
