@@ -1,25 +1,45 @@
-import { Link } from "react-router-dom";
-import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useContext, useState } from "react";
 import { toast } from "react-toastify";
 import { addMarketplaceCartProduct } from "../../utils/marketplaceCart.js";
 import { formatNaira } from "../../utils/marketplace.js";
+import { StoreContext } from "../../context/StoreContext";
 
 const MarketplaceProductCard = ({ product }) => {
   const [added, setAdded] = useState(false);
+  const navigate = useNavigate();
+  const { fish_list, cartItems, setCartQuantity } = useContext(StoreContext);
   const firstMedia = product.media?.[0];
   const image = firstMedia?.url || product.images?.[0];
   const isVideo = firstMedia?.type === "video";
-  const add = () => { addMarketplaceCartProduct(product); setAdded(true); toast.success(`${product.name} added to your order`); window.setTimeout(() => setAdded(false), 900); };
+  const directProduct = product._source === "direct_catalogue";
+  const videoPoster = (src = "") => /res\.cloudinary\.com/i.test(src) && /\/video\/upload\//i.test(src)
+    ? src.replace("/video/upload/", "/video/upload/so_1,f_jpg/").replace(/\.(mp4|webm|mov|ogg)(\?.*)?$/i, ".jpg$2")
+    : "";
+  const add = async () => {
+    if (directProduct) {
+      const fish = fish_list.find(item => String(item._id) === String(product._id));
+      if (!fish) { toast.error("This Elevoni Direct product is not available in your cart catalogue yet."); return; }
+      const result = await setCartQuantity(String(product._id), Number(cartItems?.[product._id] || 0) + 1);
+      if (result !== true) { toast.error("Please sign in again to add this product to your cart."); return; }
+    } else {
+      addMarketplaceCartProduct(product);
+    }
+    setAdded(true);
+    toast.success(`${product.name} added to your cart`);
+    window.setTimeout(() => setAdded(false), 900);
+    navigate("/cart");
+  };
   return <article className="marketplace-product-card">
-    <Link to={`/product/${product._id}`} className="marketplace-product-image" aria-label={`View ${product.name}`}>
-      {image ? (isVideo ? <video src={image} muted playsInline autoPlay loop preload="metadata" /> : <img src={image} alt={product.name} loading="lazy" />) : <div className="marketplace-image-placeholder">✳</div>}
+    <Link to={`/product/${product._id}${directProduct ? "?source=direct-catalogue" : ""}`} className="marketplace-product-image" aria-label={`View ${product.name}`}>
+      {image ? (isVideo ? <video src={image} poster={firstMedia?.thumbnailUrl || videoPoster(image)} muted playsInline autoPlay loop preload="metadata" /> : <img src={image} alt={product.name} loading="lazy" />) : <div className="marketplace-image-placeholder">✳</div>}
       <span className="marketplace-product-category">{product.category}</span>
     </Link>
     <div className="marketplace-product-content">
-      <p className="marketplace-vendor-name">{product.vendorId?.businessName || "Elevoni approved listing"}</p>
-      <h3><Link to={`/product/${product._id}`}>{product.name}</Link></h3>
+      <p className="marketplace-vendor-name">{product.vendorId?.businessName || "Elevoni Direct"}</p>
+      <h3><Link to={`/product/${product._id}${directProduct ? "?source=direct-catalogue" : ""}`}>{product.name}</Link></h3>
       {product.subcategory && <p className="marketplace-product-description">{product.subcategory}</p>}
-      <div className="marketplace-product-bottom"><div><strong>{formatNaira(product.price)}</strong><span> / {product.unitOfMeasure || "unit"}</span></div><span className="marketplace-stock-note">Availability confirmed before payment</span></div>
+      <div className="marketplace-product-bottom"><div><strong>{formatNaira(product.price)}</strong><span> / {product.unitOfMeasure || "unit"}</span></div><span className="marketplace-stock-note">{directProduct ? "Sold directly by Elevoni" : "Availability confirmed before payment"}</span></div>
       <button type="button" className="marketplace-add-order" onClick={add}>{added ? "Added ✓" : "Add to order"}</button>
     </div>
   </article>;

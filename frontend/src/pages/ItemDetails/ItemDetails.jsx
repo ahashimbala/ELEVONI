@@ -1,18 +1,19 @@
 import { useContext, useState, useRef, useEffect } from "react";
 import { toast } from "react-toastify";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import axios from "axios";
 import { StoreContext } from "../../context/StoreContext";
 import ProductMediaGallery, { buildProductGallery } from "../../components/ProductMediaGallery/ProductMediaGallery.jsx";
 import "./ItemDetails.css";
 import getProductPrice from "../../utils/pricing";
-import { ELEVONI_MARKETPLACE_ENQUIRY_PHONE } from "../../config/contact.js";
 import { addMarketplaceCartProduct } from "../../utils/marketplaceCart.js";
 
 const ItemDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const marketplaceDirectLink = searchParams.get("source") === "direct-catalogue";
 
   const { fish_list, cartItems, setCartQuantity, updateCartQuantity, url } =
     useContext(StoreContext);
@@ -26,7 +27,10 @@ const ItemDetails = () => {
   const remoteProduct = remoteLookup.id === id ? remoteLookup.product : null;
   const remoteLookupError = remoteLookup.id === id ? remoteLookup.error : "";
 
-  const item = fish_list.find((fish) => fish._id === id) || remoteProduct;
+  const catalogueFish = fish_list.find((fish) => fish._id === id);
+  const item = marketplaceDirectLink && catalogueFish
+    ? { ...catalogueFish, _marketplaceListedDirect: true }
+    : catalogueFish || remoteProduct;
 
   useEffect(() => {
     let active = true;
@@ -36,7 +40,7 @@ const ItemDetails = () => {
       .then(async (response) => {
         if (!active) return;
         if (response.data?.success && response.data.data) {
-          setRemoteLookup({ id, product: response.data.data, error: "" });
+          setRemoteLookup({ id, product: marketplaceDirectLink ? { ...response.data.data, _marketplaceListedDirect: true } : response.data.data, error: "" });
           return;
         }
         const marketplace = await axios.get(url + "/api/products/" + id);
@@ -63,7 +67,7 @@ const ItemDetails = () => {
     return () => {
       active = false;
     };
-  }, [id, fish_list, url]);
+  }, [id, fish_list, url, marketplaceDirectLink]);
 
   const [draftQuantity, setDraftQuantity] = useState("0");
   const quantity = Number(item ? cartItems?.[item._id] || 0 : 0);
@@ -212,7 +216,7 @@ const ItemDetails = () => {
               {item.availability && <div><dt>Availability</dt><dd>{item.availability}</dd></div>}
             </dl>
           )}
-          {isMarketplaceProduct && item.vendorId && <section className="product-vendor-panel" aria-labelledby="product-vendor-title"><h2 id="product-vendor-title">Listed by {item.vendorId.businessName || "Approved vendor"}</h2>{(item.vendorId.lga || item.vendorId.state || item.vendorId.location) && <p><strong>Location:</strong> {[item.vendorId.lga, item.vendorId.state].filter(Boolean).join(", ") || item.vendorId.location}{item.vendorId.location && (item.vendorId.state || item.vendorId.lga) ? ` · ${item.vendorId.location}` : ""}</p>}{item.vendorId.description && <p>{item.vendorId.description}</p>}<p className="vendor-verification-note">{item.vendorId.status === "approved" ? "Vendor application approved by Elevoni" : "Vendor status not available"}</p><p className="marketplace-disclaimer">Place an order here. Elevoni confirms availability and delivery charges before you pay through the platform.</p><button type="button" className="add-to-cart-btn primary-btn marketplace-detail-order" onClick={() => { addMarketplaceCartProduct(item); toast.success(`${item.name} added to your order`); navigate("/marketplace/cart"); }}>Add to order</button><a className="add-to-cart-btn marketplace-detail-enquire" href={`https://wa.me/${ELEVONI_MARKETPLACE_ENQUIRY_PHONE}?text=${encodeURIComponent(`Hello Elevoni Farms, I would like to enquire about ${item.name}. Please confirm availability, final price and delivery arrangements.`)}`} target="_blank" rel="noopener noreferrer">Enquire with Elevoni</a></section>}
+          {(isMarketplaceProduct || item._marketplaceListedDirect) && <section className="product-vendor-panel" aria-labelledby="product-vendor-title"><h2 id="product-vendor-title">{item._marketplaceListedDirect ? "Sold by Elevoni Direct" : item.vendorId?.businessName ? `Listed by ${item.vendorId.businessName}` : "Sold by Elevoni Direct"}</h2>{item.vendorId && (item.vendorId.lga || item.vendorId.state || item.vendorId.location) && <p><strong>Location:</strong> {[item.vendorId.lga, item.vendorId.state].filter(Boolean).join(", ") || item.vendorId.location}{item.vendorId.location && (item.vendorId.state || item.vendorId.lga) ? ` · ${item.vendorId.location}` : ""}</p>}{item.vendorId?.description && <p>{item.vendorId.description}</p>}{item.vendorId && <p className="vendor-verification-note">{item.vendorId.status === "approved" ? "Vendor application approved by Elevoni" : "Vendor status not available"}</p>}<p className="marketplace-disclaimer">{item._marketplaceListedDirect ? "This Elevoni Direct product uses the regular cart and checkout." : "Add to your cart. Elevoni confirms availability and delivery charges before payment."}</p>{isMarketplaceProduct && <button type="button" className="add-to-cart-btn primary-btn marketplace-detail-order" onClick={() => { addMarketplaceCartProduct(item); toast.success(`${item.name} added to your cart`); navigate("/cart"); }}>Add to order</button>}</section>}
 
           {!isMarketplaceProduct && <form className="item-quantity-form" onSubmit={saveQuantity}>
             <label htmlFor={`detail-quantity-${item._id}`}>Choose quantity <span>(kilograms)</span></label>

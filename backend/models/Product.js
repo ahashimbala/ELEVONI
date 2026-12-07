@@ -78,6 +78,7 @@ const productSchema = new mongoose.Schema(
         url: { type: String, required: true, trim: true },
         type: { type: String, enum: ["image", "video"], required: true },
         publicId: { type: String, default: "" },
+        thumbnailUrl: { type: String, default: "", trim: true },
         alt: { type: String, default: "", trim: true, maxlength: 180 },
       }],
       default: [],

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaSearch, FaArrowRight, FaThLarge } from "react-icons/fa";
-import marketplaceHero from "../../assets/Farm-to-Market Animal Delivery.png";
+import marketplaceHero from "../../assets/elevoni-marketplace-illustration.svg";
 import "./Header.css";
 
 const Header = () => {
@@ -32,9 +32,9 @@ const Header = () => {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Try poultry, grains, vegetables…"
+            placeholder="Search products, farms or categories…"
           />
-          <button type="submit">Search <FaArrowRight aria-hidden="true" /></button><Link to="/categories" className="hero-search-categories" aria-label="Browse categories" title="Browse categories"><FaThLarge aria-hidden="true" /></Link>
+          <Link to="/categories" className="hero-search-categories" aria-label="Browse categories" title="Browse categories"><FaThLarge aria-hidden="true" /></Link>
         </form>
 
         <div className="hero-cta-group">

@@ -1,9 +1,12 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./Cart.css";
 import { StoreContext } from "../../context/StoreContext";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import getProductPrice from "../../utils/pricing";
+import { toast } from "react-toastify";
+import { readMarketplaceCart, setMarketplaceCartQuantity, clearMarketplaceCart, MARKETPLACE_CART_EVENT } from "../../utils/marketplaceCart.js";
+import { formatNaira } from "../../utils/marketplace.js";
 
 const Cart = () => {
   const { cartItems, fish_list, removeFromCart, url, token, catalogueLoading } =
@@ -14,6 +17,39 @@ const Cart = () => {
   const [quote, setQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
+  const [marketCart, setMarketCart] = useState(readMarketplaceCart);
+  const [marketForm, setMarketForm] = useState({ buyerName: "", buyerEmail: "", buyerPhone: "", deliveryAddress: "" });
+  const [marketSubmitting, setMarketSubmitting] = useState(false);
+  const marketSubmitKey = useRef("");
+  const marketEntries = useMemo(() => Object.entries(marketCart).map(([id, item]) => ({ id, ...item })), [marketCart]);
+  const marketSubtotal = marketEntries.reduce((sum, item) => sum + Number(item.product?.price || 0) * Number(item.quantity || 0), 0);
+
+  useEffect(() => {
+    const update = (event) => setMarketCart(event.detail || readMarketplaceCart());
+    window.addEventListener(MARKETPLACE_CART_EVENT, update);
+    return () => window.removeEventListener(MARKETPLACE_CART_EVENT, update);
+  }, []);
+
+  const submitMarketplaceOrder = async (event) => {
+    event.preventDefault();
+    if (marketSubmitting || !marketEntries.length) return;
+    if (!token) { toast.info("Please sign in before placing your marketplace order."); return; }
+    if (!marketSubmitKey.current) marketSubmitKey.current = window.crypto?.randomUUID?.() || `elv-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setMarketSubmitting(true);
+    try {
+      const response = await axios.post(`${url}/api/marketplace/orders`, {
+        items: marketEntries.map(item => ({ productId: item.id, quantity: Number(item.quantity) })),
+        ...marketForm,
+      }, { headers: { token, "Idempotency-Key": marketSubmitKey.current } });
+      if (!response.data?.success) throw new Error(response.data?.message || "Order could not be submitted");
+      clearMarketplaceCart();
+      marketSubmitKey.current = "";
+      toast.success("Order submitted. Elevoni will confirm availability within 2 days.");
+      navigate("/myorders", { state: { marketplaceOrderSubmitted: true } });
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Unable to submit your marketplace order.");
+    } finally { setMarketSubmitting(false); }
+  };
 
   const orderItems = useMemo(
     () =>
@@ -70,11 +106,11 @@ const Cart = () => {
     };
   }, [orderItems, token, url]);
 
-  if (catalogueLoading && fish_list.length === 0) {
+  if (catalogueLoading && fish_list.length === 0 && marketEntries.length === 0) {
     return <main className="cart"><p className="cart-state" role="status">Loading your cart…</p></main>;
   }
 
-  if (orderItems.length === 0) {
+  if (orderItems.length === 0 && marketEntries.length === 0) {
     return (
       <main className="cart">
         <section className="cart-empty" aria-labelledby="cart-empty-title">
@@ -89,6 +125,20 @@ const Cart = () => {
 
   return (
     <main className="cart">
+      {marketEntries.length > 0 && <section className="cart-marketplace-section" aria-labelledby="cart-marketplace-title">
+        <div className="cart-marketplace-heading"><div><p className="cart-empty-eyebrow">Elevoni marketplace</p><h1 id="cart-marketplace-title">Your marketplace cart</h1><p>Availability and delivery are confirmed before you pay.</p></div><Link to="/marketplace">Continue shopping</Link></div>
+        <div className="cart-marketplace-items">{marketEntries.map(item => <article className="cart-marketplace-item" key={item.id}>
+          <img src={item.product?.media?.find(media => media.type === "image")?.url || item.product?.media?.find(media => media.type === "video")?.thumbnailUrl || item.product?.images?.[0] || ""} alt={item.product?.name || "Marketplace product"}/>
+          <div className="cart-marketplace-item-info"><h2>{item.product?.name}</h2><p>{formatNaira(item.product?.price)} / {item.product?.unitOfMeasure || "unit"}</p><label>Quantity <input type="number" min="0.001" max="10000" step="0.001" value={item.quantity} onChange={event => setMarketplaceCartQuantity(item.id, Math.max(0.001, Math.round(Number(event.target.value || 0.001) * 1000) / 1000))}/></label></div>
+          <button type="button" className="cart-marketplace-remove" onClick={() => setMarketplaceCartQuantity(item.id, 0)} aria-label={`Remove ${item.product?.name} from cart`}>Remove</button>
+        </article>)}</div>
+        <form className="cart-marketplace-checkout" onSubmit={submitMarketplaceOrder}>
+          <h2>Marketplace order details</h2>
+          <div className="cart-marketplace-fields"><label>Full name<input required autoComplete="name" value={marketForm.buyerName} onChange={event => setMarketForm(current => ({ ...current, buyerName: event.target.value }))}/></label><label>Email<input required type="email" autoComplete="email" value={marketForm.buyerEmail} onChange={event => setMarketForm(current => ({ ...current, buyerEmail: event.target.value }))}/></label><label>Phone number<input required type="tel" autoComplete="tel" value={marketForm.buyerPhone} onChange={event => setMarketForm(current => ({ ...current, buyerPhone: event.target.value }))}/></label><label>Delivery address<textarea required rows="2" autoComplete="street-address" value={marketForm.deliveryAddress} onChange={event => setMarketForm(current => ({ ...current, deliveryAddress: event.target.value }))}/></label></div>
+          <div className="cart-marketplace-total"><span>Product subtotal</span><strong>{formatNaira(marketSubtotal)}</strong></div><p>Delivery fee and final total will be confirmed after availability is checked. Placing this order does not charge you.</p><button type="submit" disabled={marketSubmitting}>{marketSubmitting ? "Submitting order…" : "Place marketplace order"}</button>
+        </form>
+      </section>}
+      {orderItems.length > 0 && <>
       <div className="cart-items">
         <div className="cart-items-title">
           <p>Items</p>
@@ -175,6 +225,7 @@ const Cart = () => {
           </button>
         </div>
       </div>
+      </>}
     </main>
   );
 };

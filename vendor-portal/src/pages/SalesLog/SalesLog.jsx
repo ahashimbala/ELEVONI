@@ -469,12 +469,8 @@ const SalesLog = () => {
             errors.saleTime = "Enter the time in HH:MM format.";
         }
 
-        if (form.buyerIdentityStatus === "identified" && !form.buyerName.trim() && !form.buyerContact.trim()) {
-            errors.buyerName = "For an identified buyer, enter a name or contact detail.";
-        }
-
-        if (form.buyerIdentityStatus === "anonymous" && (form.buyerName.trim() || form.buyerContact.trim())) {
-            errors.buyerIdentityStatus = "Clear buyer name and contact for anonymous sales.";
+        if (!form.buyerName.trim()) {
+            errors.buyerName = "Enter the buyer's name to record this sale.";
         }
 
         if (form.buyerName.trim().length > 120) {
@@ -1089,6 +1085,23 @@ const SalesLog = () => {
                             </div>
                         </div>
 
+                        <div className="sales-field">
+                            <label htmlFor="sale-buyer-name">Buyer name <span aria-hidden="true">*</span> <span className="sales-field-note">Required</span></label>
+                            <input
+                                id="sale-buyer-name"
+                                name="buyerName"
+                                value={form.buyerName}
+                                onChange={updateField}
+                                maxLength={120}
+                                autoComplete="name"
+                                required
+                                aria-invalid={Boolean(fieldErrors.buyerName)}
+                                aria-describedby={fieldErrors.buyerName ? "sale-buyer-name-error" : undefined}
+                                placeholder="Enter buyer's full name"
+                            />
+                            <FieldError id="sale-buyer-name-error" message={fieldErrors.buyerName} />
+                        </div>
+
                         <div className="sales-form-row">
                             <div className="sales-field">
                                 <label htmlFor="sale-payment-status">
@@ -1202,47 +1215,7 @@ const SalesLog = () => {
                             <summary>Add more details (optional)</summary>
 
                             <div className="sales-details-body">
-                                <div className="sales-field">
-                                    <label htmlFor="sale-buyer-identity">Buyer identification</label>
-                                    <select id="sale-buyer-identity" name="buyerIdentityStatus" value={form.buyerIdentityStatus} onChange={(event) => {
-                                        const value = event.target.value;
-                                        setForm((current) => ({ ...current, buyerIdentityStatus: value, ...(value === "anonymous" ? { buyerName: "", buyerContact: "" } : {}) }));
-                                        clearFieldError("buyerIdentityStatus");
-                                    }}>
-                                        <option value="identified">Identified buyer</option>
-                                        <option value="anonymous">Anonymous buyer</option>
-                                        <option value="unknown">Identity unknown</option>
-                                    </select>
-                                    <p className="sales-field-note">For identified buyers, enter a name or contact so repeat purchases can be matched. Do not invent missing details.</p>
-                                    <FieldError id="sale-buyer-identity-error" message={fieldErrors.buyerIdentityStatus} />
-                                </div>
                                 <div className="sales-form-row">
-                                    <div className="sales-field">
-                                        <label htmlFor="sale-buyer-name">
-                                            Buyer name
-                                        </label>
-                                        <input
-                                            id="sale-buyer-name"
-                                            name="buyerName"
-                                            value={form.buyerName}
-                                            onChange={updateField}
-                                            maxLength={120}
-                                            autoComplete="name"
-                                            aria-invalid={Boolean(
-                                                fieldErrors.buyerName,
-                                            )}
-                                            aria-describedby={
-                                                fieldErrors.buyerName
-                                                    ? "sale-buyer-name-error"
-                                                    : undefined
-                                            }
-                                        />
-                                        <FieldError
-                                            id="sale-buyer-name-error"
-                                            message={fieldErrors.buyerName}
-                                        />
-                                    </div>
-
                                     <div className="sales-field">
                                         <label htmlFor="sale-buyer-contact">
                                             Buyer phone or contact

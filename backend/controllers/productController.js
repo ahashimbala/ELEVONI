@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { unlink } from "node:fs/promises";
 import Product from "../models/Product.js";
+import fishModel from "../models/fishModel.js";
+import { CATALOGUE_QUERY } from "../services/catalogue.js";
 import vendorProfileModel from "../models/vendorProfileModel.js";
 import {
     PUBLIC_CATEGORY_FILTER_KINDS,
@@ -8,13 +10,13 @@ import {
     isProductCategory,
     resolveProductCategoryFilter,
 } from "../services/categoryNormalization.js";
-import { PRODUCT_CATEGORIES as ACTIVE_MARKETPLACE_CATEGORIES, PRODUCT_UNITS, SUBCATEGORIES_BY_CATEGORY } from "../../shared/categoryConstants.mjs";
+import { PRODUCT_CATEGORIES as ACTIVE_MARKETPLACE_CATEGORIES, PRODUCT_UNITS, SUBCATEGORIES_BY_CATEGORY, LEGACY_PRODUCT_SUBCATEGORIES } from "../../shared/categoryConstants.mjs";
 import { isValidProductSubcategory } from "../services/productCategoryValidation.js";
 
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const validObjectId = (value) => mongoose.Types.ObjectId.isValid(value);
 const currentUserId = (req) => req.auth && (req.auth.userId || req.auth.id);
-const ALL_SUBCATEGORIES = Object.freeze([...new Set(Object.values(SUBCATEGORIES_BY_CATEGORY).flat())]);
+const ALL_SUBCATEGORIES = Object.freeze([...new Set([...Object.values(SUBCATEGORIES_BY_CATEGORY).flat(), ...LEGACY_PRODUCT_SUBCATEGORIES])]);
 const PRODUCT_CONDITIONS = Object.freeze(["Live", "Fresh", "Frozen", "Smoked", "Dried", "Processed"]);
 const PRODUCTION_METHODS = Object.freeze(["Farm-raised", "Wild-caught", "Free-range", "Caged", "Irrigated", "Rain-fed", "Organic", "Greenhouse", "Other"]);
 const FOCUS_FOR_SUBCATEGORY = Object.freeze({
@@ -77,7 +79,7 @@ export const getPublicProducts = async(req, res, next) => {
             status: "approved",
             isAvailable: true,
             category: { $in: ACTIVE_MARKETPLACE_CATEGORIES },
-            vendorId: { $in: approvedIds }
+            vendorId: { $in: [...approvedIds, null] }
         };
 
         if (categoryFilter.kind === PUBLIC_CATEGORY_FILTER_KINDS.FILTER) {
@@ -147,14 +149,70 @@ export const getPublicProducts = async(req, res, next) => {
             }
         }
 
-        const [products, total] = await Promise.all([
-            Product.find(filter)
-            .populate("vendorId", "businessName location state lga farmAddress description productFocus status")
-            .sort({ isFeatured: -1, createdAt: -1 })
-            .limit(limitNumber)
-            .skip((pageNumber - 1) * limitNumber),
-            Product.countDocuments(filter)
-        ]);
+        // Elevoni Direct products are stored in the legacy fish catalogue. Surface
+        // visible house products in the marketplace alongside approved vendor listings.
+        let directProducts = [];
+        if (!vendorId && (categoryFilter.kind !== PUBLIC_CATEGORY_FILTER_KINDS.FILTER || categoryFilter.category === "Catfish & Aquaculture") &&
+            (!subcategory || String(subcategory) === "Smoked Catfish") &&
+            (!sector || sector === "Aquaculture" || sector === "Fisheries") &&
+            (!condition || condition === "Smoked") &&
+            (!species || /catfish/i.test(String(species))) && !state) {
+            const directDocs = await fishModel.find({ ...CATALOGUE_QUERY, vendorId: null }).lean();
+            const searchExpression = search ? new RegExp(escapeRegex(search), "i") : null;
+            directProducts = directDocs.filter((fish) => {
+                if (searchExpression && !searchExpression.test(`${fish.name || ""} ${fish.description || ""} smoked catfish catfish Elevoni Direct`)) return false;
+                const price = Number(fish.price || 0);
+                if (minPrice !== undefined && price < Number(minPrice)) return false;
+                if (maxPrice !== undefined && price > Number(maxPrice)) return false;
+                return true;
+            }).map((fish) => {
+                const media = [];
+                if (fish.image) media.push({ url: fish.image, type: "image", thumbnailUrl: "" });
+                for (const entry of Array.isArray(fish.media) ? fish.media : []) {
+                    if (!entry) continue;
+                    const url = typeof entry === "string" ? entry : entry.url;
+                    if (!url) continue;
+                    const type = /\.(mp4|webm|mov|ogg)(?:\?.*)?$/i.test(url) ? "video" : "image";
+                    const thumbnailUrl = type === "video"
+                        ? (typeof entry === "object" && entry.thumbnailUrl) || (/res\.cloudinary\.com/i.test(url) && /\/video\/upload\//i.test(url)
+                            ? url.replace("/video/upload/", "/video/upload/so_1,f_jpg/").replace(/\.(mp4|webm|mov|ogg)(\?.*)?$/i, ".jpg$2")
+                            : "")
+                        : "";
+                    media.push({ url, type, thumbnailUrl });
+                }
+                return {
+                    ...fish,
+                    _source: "direct_catalogue",
+                    category: "Catfish & Aquaculture",
+                    subcategory: "Smoked Catfish",
+                    unitOfMeasure: "kg",
+                    species: "Catfish",
+                    condition: "Smoked",
+                    sector: "Aquaculture",
+                    vendorId: null,
+                    status: "approved",
+                    isAvailable: true,
+                    images: fish.image ? [fish.image] : [],
+                    media,
+                    stockQuantity: 0
+                };
+            });
+        }
+
+        const vendorTotal = await Product.countDocuments(filter);
+        const total = vendorTotal + directProducts.length;
+        const offset = (pageNumber - 1) * limitNumber;
+        const directPage = directProducts.slice(offset, offset + limitNumber);
+        const vendorSkip = Math.max(0, offset - directProducts.length);
+        const vendorTake = Math.max(0, limitNumber - directPage.length);
+        const vendorProducts = vendorTake > 0
+            ? await Product.find(filter)
+                .populate("vendorId", "businessName location state lga farmAddress description productFocus status")
+                .sort({ isFeatured: -1, createdAt: -1 })
+                .limit(vendorTake)
+                .skip(vendorSkip)
+            : [];
+        const products = [...directPage, ...vendorProducts];
 
         return res.status(200).json({
             success: true,
@@ -194,8 +252,7 @@ export const getProductById = async(req, res, next) => {
         const isPublic = Boolean(
             product.status === "approved" &&
             product.isAvailable === true &&
-            product.vendorId &&
-            product.vendorId.status === "approved" &&
+            (!product.vendorId || product.vendorId.status === "approved") &&
             ACTIVE_MARKETPLACE_CATEGORIES.includes(product.category)
         );
 
@@ -770,10 +827,16 @@ export const uploadVendorMedia = async(req, res, next) => {
                 ...(isVideo ? { chunk_size: 6000000 } : {})
             });
 
+            const thumbnailUrl = isVideo
+                ? result.secure_url
+                    .replace("/video/upload/", "/video/upload/so_1,f_jpg/")
+                    .replace(/\.(mp4|webm|mov)(\?.*)?$/i, ".jpg$2")
+                : result.secure_url;
             uploaded.push({
                 url: result.secure_url,
                 type: isVideo ? "video" : "image",
                 publicId: result.public_id,
+                thumbnailUrl,
                 alt: ""
             });
         }

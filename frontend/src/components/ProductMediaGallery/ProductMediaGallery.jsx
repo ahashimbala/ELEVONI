@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./ProductMediaGallery.css";
 
-const mediaItem = (src, type = "image") => ({ type, src });
+const mediaItem = (src, type = "image", thumbnailUrl = "") => ({ type, src, thumbnailUrl });
 
 export const buildProductGallery = (item, url) => {
   if (!item) return [];
@@ -10,7 +10,7 @@ export const buildProductGallery = (item, url) => {
     if (Array.isArray(item.media) && item.media.length) {
       return item.media
         .filter((media) => media?.url)
-        .map((media) => mediaItem(media.url, media.type === "video" ? "video" : "image"));
+        .map((media) => mediaItem(media.url, media.type === "video" ? "video" : "image", media.thumbnailUrl || ""));
     }
 
     return (item.images || []).filter(Boolean).map((src) => mediaItem(src));
@@ -26,7 +26,7 @@ export const buildProductGallery = (item, url) => {
 
   for (const file of item.media || []) {
     if (file && typeof file === "object" && file.url) {
-      gallery.push(mediaItem(file.url, file.type === "video" ? "video" : "image"));
+      gallery.push(mediaItem(file.url, file.type === "video" ? "video" : "image", file.thumbnailUrl || ""));
       continue;
     }
 
@@ -41,6 +41,10 @@ export const buildProductGallery = (item, url) => {
 };
 
 const mediaLabel = (media) => (media.type === "video" ? "video" : "image");
+const videoPoster = (src = "") => {
+  if (!/res\.cloudinary\.com/i.test(src) || !/\/video\/upload\//i.test(src)) return "";
+  return src.replace("/video/upload/", "/video/upload/so_1,f_jpg/").replace(/\.(mp4|webm|mov|ogg)(\?.*)?$/i, ".jpg$2");
+};
 
 const ProductMediaGallery = ({ item, url }) => {
   const gallery = buildProductGallery(item, url);
@@ -53,6 +57,7 @@ const ProductMediaGallery = ({ item, url }) => {
   const closeButtonRef = useRef(null);
   const touchStartX = useRef(null);
   const modalTouchStartX = useRef(null);
+  const modalTouchStartY = useRef(null);
 
   const safeIndex = Math.min(selected, media.length - 1);
   const activeMedia = media[safeIndex];
@@ -158,6 +163,7 @@ const ProductMediaGallery = ({ item, url }) => {
               ref={inlineVideoRef}
               key={activeMedia.src}
               src={activeMedia.src}
+              poster={activeMedia.thumbnailUrl || videoPoster(activeMedia.src)}
               controls
               playsInline
               preload="metadata"
@@ -210,6 +216,7 @@ const ProductMediaGallery = ({ item, url }) => {
                   <div className="video-thumb-container">
                     <video
                       src={entry.src}
+                      poster={entry.thumbnailUrl || videoPoster(entry.src)}
                       muted
                       playsInline
                       preload="metadata"
@@ -252,19 +259,25 @@ const ProductMediaGallery = ({ item, url }) => {
           }}
           onTouchStart={(event) => {
             modalTouchStartX.current = event.changedTouches[0]?.clientX ?? null;
+            modalTouchStartY.current = event.changedTouches[0]?.clientY ?? null;
           }}
           onTouchEnd={(event) => {
             const endX = event.changedTouches[0]?.clientX;
-            if (
-              modalTouchStartX.current == null ||
-              typeof endX !== "number" ||
-              media.length < 2
-            ) {
-              return;
-            }
-            const delta = endX - modalTouchStartX.current;
-            if (Math.abs(delta) > 40) moveGallery(delta < 0 ? 1 : -1);
+            const endY = event.changedTouches[0]?.clientY;
+            const startX = modalTouchStartX.current;
+            const startY = modalTouchStartY.current;
             modalTouchStartX.current = null;
+            modalTouchStartY.current = null;
+            if (typeof endY === "number" && typeof startY === "number") {
+              const verticalDelta = endY - startY;
+              if (Math.abs(verticalDelta) > 85 && Math.abs(verticalDelta) > Math.abs(typeof endX === "number" && typeof startX === "number" ? endX - startX : 0)) {
+                closeGallery();
+                return;
+              }
+            }
+            if (startX == null || typeof endX !== "number" || media.length < 2) return;
+            const delta = endX - startX;
+            if (Math.abs(delta) > 40) moveGallery(delta < 0 ? 1 : -1);
           }}
         >
           <button
@@ -296,6 +309,7 @@ const ProductMediaGallery = ({ item, url }) => {
                 ref={modalVideoRef}
                 key={activeMedia.src}
                 src={activeMedia.src}
+                poster={activeMedia.thumbnailUrl || videoPoster(activeMedia.src)}
                 controls
                 playsInline
                 preload="metadata"
