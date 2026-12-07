@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaSearch, FaArrowRight, FaThLarge } from "react-icons/fa";
-import marketplaceHero from "../../assets/Farm-to-Market Animal Delivery";
+import marketplaceHero from "../../assets/Farm-to-Market Animal Delivery.png";
 import "./Header.css";
 
 const Header = () => {
