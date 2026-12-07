@@ -4,6 +4,7 @@ import MarketplaceCustomerOrder from "../models/marketplaceCustomerOrderModel.js
 import Product from "../models/Product.js";
 import User from "../models/userModel.js";
 import vendorSaleModel from "../models/vendorSaleModel.js";
+import { notifyCustomer } from "../services/pushNotifications.js";
 
 const userId = req => req.auth?.userId || req.auth?.id;
 const dueInTwoDays = () => new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
@@ -113,6 +114,13 @@ export async function updateMarketplaceCustomerOrderAdmin(req, res, next) {
       return res.status(400).json({ success: false, message: "Unsupported order action." });
     }
     await order.save();
+    const notificationByAction = {
+      confirm_availability: { title: "Marketplace order ready", body: "Elevoni confirmed availability. Your order is ready for payment." },
+      mark_unavailable: { title: "Marketplace order update", body: "An item in your marketplace order is unavailable. Please contact Elevoni for next steps." },
+      mark_delivered: { title: "Marketplace order delivered", body: "Your marketplace order has been marked as delivered." },
+    };
+    const notification = notificationByAction[action];
+    if (notification) await notifyCustomer(order.buyerUserId, { ...notification, url: "/myorders", tag: `marketplace-${order._id}-${order.status}` }).catch(() => {});
     return res.json({ success: true, data: order });
   } catch (error) { return next(error); }
 }

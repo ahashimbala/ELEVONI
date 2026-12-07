@@ -2,6 +2,7 @@ import "./Navbar.css";
 import { assets } from "../../assets/assets";
 import { useAuth } from "../../context/useAuth";
 import { Link } from "react-router-dom";
+import PushNotificationSettings from "../PushNotificationSettings";
 
 const Navbar = () => {
   const { logout, user } = useAuth();
@@ -14,6 +15,7 @@ const Navbar = () => {
       </Link>
 
       <div className="admin-account">
+        <PushNotificationSettings />
         <div className="user-info">
           <span className="user-avatar">
             {(user?.name || user?.email || "A").charAt(0).toUpperCase()}

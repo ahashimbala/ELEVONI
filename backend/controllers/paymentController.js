@@ -4,6 +4,7 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import { buildOrderSnapshot } from "./orderPricing.js";
 import { buildOrderBuyerSnapshot } from "../services/orderBuyerSnapshot.js";
+import { notifyCustomer } from "../services/pushNotifications.js";
 
 export const paystack = PaystackJS(process.env.PAYSTACK_SECRET_KEY);
 const orderResponse = (order) => ({
@@ -113,6 +114,12 @@ const createPaymentHandlers = ({
             );
             if (updated) {
                 await UserModel.findByIdAndUpdate(req.auth.userId, { cartData: {} }).catch(() => {});
+                await notifyCustomer(updated.userId, {
+                    title: "Payment confirmed",
+                    body: "Your Elevoni payment was verified successfully.",
+                    url: "/myorders",
+                    tag: `payment-${updated._id}`,
+                }).catch(() => {});
                 return res.json({ success: true, message: "Payment verified", data: orderResponse(updated) });
             }
 

@@ -6,6 +6,7 @@ import { isUnauthorizedResponse } from "../../utils/authSession";
 import axios from "axios";
 import { assets } from "../../assets/assets";
 import { toast } from "react-toastify";
+import PushNotificationSettings from "../../components/PushNotificationSettings.jsx";
 
 const MyOrders = () => {
   const { url, token, invalidateSession } = useContext(StoreContext);
@@ -107,6 +108,7 @@ const MyOrders = () => {
   return (
     <div className="my-orders">
       <h2>My Orders</h2>
+      <PushNotificationSettings />
 
       <section className="my-marketplace-orders">
         <h3>Marketplace orders</h3>

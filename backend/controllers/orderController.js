@@ -3,6 +3,7 @@ import userModel from "../models/userModel.js";
 import { buildOrderSnapshot } from "./orderPricing.js";
 import { buildOrderBuyerSnapshot } from "../services/orderBuyerSnapshot.js";
 import { buildPaginationMeta, countMatching, parsePagination } from "../services/pagination.js";
+import { notifyCustomer } from "../services/pushNotifications.js";
 
 const ORDER_STATUSES = ["pending confirmation", "confirmed", "processing", "out_for_delivery", "delivered", "cancelled"];
 
@@ -86,6 +87,15 @@ const createOrderHandlers = ({ OrderModel = orderModel, UserModel = userModel, s
                 { orderStatus: status, status },
                 { new: true, runValidators: true }
             );
+            const previousStatus = currentOrder.orderStatus || currentOrder.status;
+            if (order?.userId && previousStatus !== status) {
+                await notifyCustomer(order.userId, {
+                    title: "Elevoni order update",
+                    body: `Your order status is now ${String(status).replaceAll("_", " ")}.`,
+                    url: "/myorders",
+                    tag: `order-${order._id}-${status}`,
+                }).catch(() => {});
+            }
             return res.json({ success: true, message: "Order status updated", data: order });
         } catch (error) {
             return res.status(400).json({ success: false, message: "Unable to update order status" });

@@ -56,3 +56,5 @@
     font-size: 11px;
     line-height: 1.5;
 }
+
+.remove-saved-checkout-information{align-self:flex-start;margin-top:8px;padding:7px 0;border:0;background:transparent;color:#76645c;font-size:12px;text-decoration:underline;cursor:pointer}.remove-saved-checkout-information:disabled{opacity:.6;cursor:wait}

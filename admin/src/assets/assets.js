@@ -1,4 +1,4 @@
-import logo from "./ChatGPT Image May 4, 2026, 06_06_45 PM.png"
+import logo from "./elevoni_logo_transparent.png"
 import add_icon from "./add_icon.png"
 import order_icon from "./order_icon.png"
 import parcel_icon from "./parcel_icon.png"

@@ -14,7 +14,7 @@ const FIELD_LIMITS = {
     lastName: 100,
     email: 254,
     phone: 40,
-    street: 300,
+    street: 500,
     city: 120,
     state: 120,
     country: 120

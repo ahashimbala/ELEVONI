@@ -1,4 +1,4 @@
-const CACHE_NAME = "elevoni-app-shell-v6";
+const CACHE_NAME = "elevoni-app-shell-v7";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -13,6 +13,37 @@ const APP_SHELL = [
   "/icons/elevoni-512.png",
   "/icons/elevoni-512-maskable.png",
 ];
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text?.() || "You have an update from Elevoni." }; }
+  const title = typeof data.title === "string" ? data.title : "Elevoni update";
+  const options = {
+    body: typeof data.body === "string" ? data.body : "You have an update from Elevoni.",
+    icon: "/icons/elevoni-192.png",
+    badge: "/icons/elevoni-32.png",
+    tag: typeof data.tag === "string" ? data.tag : "elevoni-update",
+    data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/myorders" },
+    renotify: false,
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/myorders", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
+});
 
 function isCacheable(request, url) {
   if (request.method !== "GET") return false;

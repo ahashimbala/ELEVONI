@@ -19,6 +19,8 @@ const Cart = () => {
   const [quoteError, setQuoteError] = useState("");
   const [marketCart, setMarketCart] = useState(readMarketplaceCart);
   const [marketForm, setMarketForm] = useState({ buyerName: "", buyerEmail: "", buyerPhone: "", deliveryAddress: "" });
+  const [saveMarketInformation, setSaveMarketInformation] = useState(false);
+  const [hasSavedMarketInformation, setHasSavedMarketInformation] = useState(false);
   const [marketSubmitting, setMarketSubmitting] = useState(false);
   const marketSubmitKey = useRef("");
   const marketEntries = useMemo(() => Object.entries(marketCart).map(([id, item]) => ({ id, ...item })), [marketCart]);
@@ -30,6 +32,64 @@ const Cart = () => {
     return () => window.removeEventListener(MARKETPLACE_CART_EVENT, update);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    if (!token) return undefined;
+    axios.get(`${url}/api/user/me`, { headers: { token } }).then(response => {
+      if (!active || response.data?.success !== true) return;
+      const user = response.data.user || {};
+      const saved = user.checkoutProfile;
+      if (saved && typeof saved === "object") {
+        setHasSavedMarketInformation(true);
+        setMarketForm(previous => ({
+          ...previous,
+          buyerName: [saved.firstName, saved.lastName].filter(Boolean).join(" ") || previous.buyerName || user.name || "",
+          buyerEmail: saved.email || previous.buyerEmail || user.email || "",
+          buyerPhone: saved.phone || previous.buyerPhone,
+          deliveryAddress: saved.street || previous.deliveryAddress,
+        }));
+      } else if (typeof user.email === "string") {
+        setMarketForm(previous => ({ ...previous, buyerName: previous.buyerName || user.name || "", buyerEmail: previous.buyerEmail || user.email }));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [token, url]);
+
+  const saveMarketplaceCheckoutInformation = async () => {
+    if (!saveMarketInformation) return;
+    const nameParts = marketForm.buyerName.trim().split(/\s+/).filter(Boolean);
+    const checkoutProfile = {
+      firstName: nameParts[0] || "",
+      lastName: nameParts.slice(1).join(" "),
+      email: marketForm.buyerEmail,
+      phone: marketForm.buyerPhone,
+      street: marketForm.deliveryAddress,
+      city: "",
+      state: "",
+      country: "",
+    };
+    try {
+      const response = await axios.put(`${url}/api/user/checkout-profile`, { checkoutProfile }, { headers: { token } });
+      if (response.data?.success !== true) throw new Error(response.data?.message || "Could not save details.");
+      setHasSavedMarketInformation(true);
+      toast.success("Your delivery details were saved for next time.");
+    } catch (error) {
+      toast.warning(error.response?.data?.message || "Your order can continue, but your details could not be saved.");
+    }
+  };
+
+  const removeSavedMarketplaceInformation = async () => {
+    try {
+      const response = await axios.delete(`${url}/api/user/checkout-profile`, { headers: { token } });
+      if (response.data?.success !== true) throw new Error(response.data?.message || "Unable to remove saved details.");
+      setHasSavedMarketInformation(false);
+      setSaveMarketInformation(false);
+      toast.success("Saved delivery details removed from your account.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to remove saved details.");
+    }
+  };
+
   const submitMarketplaceOrder = async (event) => {
     event.preventDefault();
     if (marketSubmitting || !marketEntries.length) return;
@@ -37,6 +97,7 @@ const Cart = () => {
     if (!marketSubmitKey.current) marketSubmitKey.current = window.crypto?.randomUUID?.() || `elv-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     setMarketSubmitting(true);
     try {
+      await saveMarketplaceCheckoutInformation();
       const response = await axios.post(`${url}/api/marketplace/orders`, {
         items: marketEntries.map(item => ({ productId: item.id, quantity: Number(item.quantity) })),
         ...marketForm,
@@ -134,7 +195,9 @@ const Cart = () => {
         </article>)}</div>
         <form className="cart-marketplace-checkout" onSubmit={submitMarketplaceOrder}>
           <h2>Marketplace order details</h2>
-          <div className="cart-marketplace-fields"><label>Full name<input required autoComplete="name" value={marketForm.buyerName} onChange={event => setMarketForm(current => ({ ...current, buyerName: event.target.value }))}/></label><label>Email<input required type="email" autoComplete="email" value={marketForm.buyerEmail} onChange={event => setMarketForm(current => ({ ...current, buyerEmail: event.target.value }))}/></label><label>Phone number<input required type="tel" autoComplete="tel" value={marketForm.buyerPhone} onChange={event => setMarketForm(current => ({ ...current, buyerPhone: event.target.value }))}/></label><label>Delivery address<textarea required rows="2" autoComplete="street-address" value={marketForm.deliveryAddress} onChange={event => setMarketForm(current => ({ ...current, deliveryAddress: event.target.value }))}/></label></div>
+          <div className="cart-marketplace-fields"><label>Full name<input required maxLength={160} autoComplete="name" value={marketForm.buyerName} onChange={event => setMarketForm(current => ({ ...current, buyerName: event.target.value }))}/></label><label>Email<input required type="email" autoComplete="email" value={marketForm.buyerEmail} onChange={event => setMarketForm(current => ({ ...current, buyerEmail: event.target.value }))}/></label><label>Phone number<input required type="tel" autoComplete="tel" value={marketForm.buyerPhone} onChange={event => setMarketForm(current => ({ ...current, buyerPhone: event.target.value }))}/></label><label>Delivery address<textarea required rows="2" maxLength={500} autoComplete="street-address" value={marketForm.deliveryAddress} onChange={event => setMarketForm(current => ({ ...current, deliveryAddress: event.target.value }))}/></label></div>
+          <label className="cart-marketplace-save-details"><input type="checkbox" checked={saveMarketInformation} onChange={event => setSaveMarketInformation(event.target.checked)}/><span><strong>Save my delivery details for next time</strong><small>Optional. Save your delivery and contact details to your account for faster checkout.</small></span></label>
+          {hasSavedMarketInformation && <button type="button" className="cart-marketplace-remove-saved" onClick={removeSavedMarketplaceInformation}>Remove saved delivery details</button>}
           <div className="cart-marketplace-total"><span>Product subtotal</span><strong>{formatNaira(marketSubtotal)}</strong></div><p>Delivery fee and final total will be confirmed after availability is checked. Placing this order does not charge you.</p><button type="submit" disabled={marketSubmitting}>{marketSubmitting ? "Submitting order…" : "Place marketplace order"}</button>
         </form>
       </section>}

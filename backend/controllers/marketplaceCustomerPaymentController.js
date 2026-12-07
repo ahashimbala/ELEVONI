@@ -4,6 +4,7 @@ import MarketplaceCustomerOrder from "../models/marketplaceCustomerOrderModel.js
 import userModel from "../models/userModel.js";
 import Product from "../models/Product.js";
 import { paystack } from "./paymentController.js";
+import { notifyCustomer } from "../services/pushNotifications.js";
 const userId = req => req.auth?.userId || req.auth?.id;
 
 export async function initializeMarketplacePayment(req, res, next) {
@@ -46,6 +47,12 @@ export async function verifyMarketplacePayment(req, res, next) {
     if (data.status !== "success") return res.status(409).json({ success: false, message: "Payment has not been completed successfully." });
     if (String(data.currency || "").toUpperCase() !== "NGN" || Number(data.amount) !== Math.round(order.amount * 100)) return res.status(400).json({ success: false, message: "Verified payment amount or currency does not match this order." });
     order.paymentStatus = "successful"; order.status = "paid"; order.paidAt = new Date(); await order.save();
+    await notifyCustomer(order.buyerUserId, {
+      title: "Marketplace payment confirmed",
+      body: "Your Elevoni marketplace payment was verified successfully.",
+      url: "/myorders",
+      tag: `marketplace-payment-${order._id}`,
+    }).catch(() => {});
     return res.json({ success: true, message: "Marketplace payment verified.", data: order });
   } catch (error) { return next(error); }
 }

@@ -15,6 +15,7 @@ import {
     validateVendorApplicationFields
 } from "../services/vendorApplication.js";
 import { createSessionToken, publicUser } from "../services/session.js";
+import { notifyAdmins, notifyUser } from "../services/pushNotifications.js";
 
 const sendServerError = (res, message) => res.status(500).json({ success: false, message });
 const currentUserId = (req) => req.auth?.userId || req.auth?.id;
@@ -64,6 +65,7 @@ export const registerVendor = async (req, res) => {
             decisionNote: "",
             statusHistory: initialHistory()
         });
+        void notifyAdmins({ title: "New vendor application", body: `${profile.businessName} submitted a vendor application for review.`, url: "/vendors", tag: `vendor-application-${profile._id}` });
         return res.status(201).json({
             success: true,
             message: "Account created and vendor application submitted for review",
@@ -110,6 +112,7 @@ export const applyAsVendor = async (req, res) => {
             decisionNote: "",
             statusHistory: initialHistory()
         });
+        void notifyAdmins({ title: "New vendor application", body: `${profile.businessName} submitted a vendor application for review.`, url: "/vendors", tag: `vendor-application-${profile._id}` });
         return res.status(201).json({ success: true, message: "Vendor application submitted for review", application: publicVendorApplication(profile) });
     } catch (error) {
         if (error?.code === 11000) {
@@ -193,6 +196,7 @@ export const reviewVendorApplication = async (req, res) => {
             { new: true, runValidators: true }
         );
         if (!updated) return res.status(409).json({ success: false, message: "The application changed while you were reviewing it. Reload and try again.", vendorStatus: profile.status });
+        void notifyUser(updated.userId, { title: "Vendor application update", body: `Your vendor application was ${nextStatus}.${cleanNote ? ` Review note: ${cleanNote}` : ""}`, url: "/apply", tag: `vendor-application-review-${updated._id}-${nextStatus}` });
         return res.status(200).json({ success: true, message: `Vendor application ${nextStatus}`, application: adminVendorApplication(updated) });
     } catch {
         return sendServerError(res, "Unable to review vendor application");

@@ -21,6 +21,8 @@ const PlaceOrder = () => {
     phone: "",
   });
   const [saveInformation, setSaveInformation] = useState(false);
+  const [hasSavedInformation, setHasSavedInformation] = useState(false);
+  const [removingSavedInformation, setRemovingSavedInformation] = useState(false);
   const [quote, setQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -49,6 +51,7 @@ const PlaceOrder = () => {
         const user = response.data.user || {};
         const saved = user.checkoutProfile;
         if (saved && typeof saved === "object") {
+          setHasSavedInformation(true);
           setData((previous) => ({
             ...previous,
             ...Object.fromEntries(
@@ -71,18 +74,34 @@ const PlaceOrder = () => {
   const saveCheckoutInformation = async () => {
     if (!saveInformation) return;
     try {
-      await axios.put(
+      const response = await axios.put(
         url + "/api/user/checkout-profile",
         { checkoutProfile: data },
         { headers: { token } },
       );
-      toast.success("Your checkout information was saved for next time.");
+      if (response.data?.success !== true) throw new Error(response.data?.message || "Could not save your details.");
+      setHasSavedInformation(true);
+      toast.success("Your delivery details were saved for next time.");
     } catch (error) {
       toast.warning(
         error.response?.data?.message ||
         "Your order can continue, but we couldn't save your information.",
       );
     }
+  };
+
+  const removeSavedCheckoutInformation = async () => {
+    if (removingSavedInformation) return;
+    setRemovingSavedInformation(true);
+    try {
+      const response = await axios.delete(url + "/api/user/checkout-profile", { headers: { token } });
+      if (response.data?.success !== true) throw new Error(response.data?.message || "Unable to remove saved details.");
+      setHasSavedInformation(false);
+      setSaveInformation(false);
+      toast.success("Saved delivery details removed from your account.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Unable to remove saved details.");
+    } finally { setRemovingSavedInformation(false); }
   };
 
   useEffect(() => {
@@ -413,10 +432,11 @@ const PlaceOrder = () => {
             onChange={(event) => setSaveInformation(event.target.checked)}
           />
           <span>
-            <strong>Save my information for future orders</strong>
-            <small>Save your details securely so you can check out faster next time.</small>
+            <strong>Save my delivery details for next time</strong>
+            <small>Optional. Save your delivery and contact details to your account for faster checkout. You can edit them or remove them later.</small>
           </span>
         </label>
+        {hasSavedInformation && <button type="button" className="remove-saved-checkout-information" onClick={removeSavedCheckoutInformation} disabled={removingSavedInformation}>{removingSavedInformation ? "Removing saved details…" : "Remove saved delivery details"}</button>}
       </div>
       <div className="place-order-right">
         <div className="cart-total">

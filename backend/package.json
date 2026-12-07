@@ -8,7 +8,8 @@
   "type": "module",
   "scripts": {
     "server": "nodemon server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "generate:vapid": "node scripts/generate-vapid-keys.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

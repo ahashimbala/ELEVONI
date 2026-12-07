@@ -13,7 +13,7 @@ const PrivacyPolicy = () => (
     </Helmet>
     <p className="info-page-eyebrow">Privacy and data protection</p>
     <h1>Privacy Policy</h1>
-    <p className="info-page-subtitle">Effective date: 9 November 2026</p>
+    <p className="info-page-subtitle">Effective date: 7 December 2026</p>
     <p><strong>Elevoni Agro Digital Solutions Ltd</strong> (“Elevoni”, “we”, “us” or “our”) operates the Elevoni Farms website and related customer and vendor services. This notice explains how we process personal information when you browse our website, create an account, submit a buying requirement, apply as a vendor, list products, communicate with us or use an Elevoni assistant.</p>
     <p>Our privacy contact for requests and questions is <a href="mailto:ahashimbala01@gmail.com">ahashimbala01@gmail.com</a>. Please do not email passwords, card details, PINs or one-time passcodes.</p>
 
@@ -21,6 +21,8 @@ const PrivacyPolicy = () => (
     <ul>
       <li><strong>Account and identity information:</strong> name, email address, password hash, authentication identifiers and account role.</li>
       <li><strong>Customer and fulfilment information:</strong> phone number, delivery location, order contents, order status, enquiries and communications you choose to provide.</li>
+      <li><strong>Saved checkout details:</strong> delivery and contact details saved to your customer account only when you select the optional save-details checkbox. You can edit the details at checkout or remove the saved profile.</li>
+      <li><strong>Push notification subscription:</strong> a browser push endpoint and its encryption keys if you explicitly enable order notifications. These are used only to deliver transactional order updates and are not used for advertising.</li>
       <li><strong>Vendor information:</strong> business and contact details, location, applications, product listings, inventory, sales records, buyer enquiries and supporting documents or images submitted to us.</li>
       <li><strong>Payment information:</strong> order totals, payment references, payment status and reconciliation information. Payment card credentials are handled by the payment provider; Elevoni does not ask for your card PIN or banking password.</li>
       <li><strong>Buying requirements:</strong> product, category, quantity, unit, delivery state or town, contact details, preferred language, source text and your express choice about sharing contact details with a suitable supplier.</li>
@@ -36,6 +38,7 @@ const PrivacyPolicy = () => (
       <li><strong>Operate, secure and improve the service:</strong> our legitimate interests in preventing fraud, protecting accounts, troubleshooting and maintaining the platform, balanced against your rights.</li>
       <li><strong>Meet legal, tax, accounting and regulatory duties:</strong> compliance with legal obligations.</li>
       <li><strong>Optional analytics and promotional messages:</strong> consent where required. You can reject optional analytics and withdraw marketing consent at any time.</li>
+      <li><strong>Save checkout details and enable order push:</strong> your optional choice to save delivery details or enable browser notifications. You can remove saved checkout details from checkout and turn off push notifications from My Orders or your browser settings.</li>
     </ul>
     <p>We do not treat the consent to share contact details for a particular buying requirement as consent to receive marketing messages. Transactional messages and optional promotional messages are kept separate.</p>
 

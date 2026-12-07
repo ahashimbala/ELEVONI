@@ -5,7 +5,7 @@ const checkoutProfileSchema = new mongoose.Schema({
     lastName: { type: String, trim: true, maxlength: 100 },
     email: { type: String, trim: true, lowercase: true, maxlength: 254 },
     phone: { type: String, trim: true, maxlength: 40 },
-    street: { type: String, trim: true, maxlength: 300 },
+    street: { type: String, trim: true, maxlength: 500 },
     city: { type: String, trim: true, maxlength: 120 },
     state: { type: String, trim: true, maxlength: 120 },
     country: { type: String, trim: true, maxlength: 120 }

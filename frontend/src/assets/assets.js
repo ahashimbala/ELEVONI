@@ -10,7 +10,7 @@ import eggsAndChicken from "./eggs_and_poultry.jpeg";
 
 import other from "./other.jfif";
 
-import logo from './ChatGPT Image May 4, 2026, 06_06_45 PM.png';
+import logo from './elevoni_logo_transparent.png';
 
 import search_icon from './search_icon.png';
 

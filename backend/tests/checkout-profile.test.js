@@ -28,7 +28,13 @@ test("checkout profile requires first name, phone and street address", () => {
 
 test("checkout profile rejects non-string and overlong values", () => {
     assert.match(buildCheckoutProfile({ ...validProfile, city: 123 }).error, /city/);
-    assert.match(buildCheckoutProfile({ ...validProfile, street: "x".repeat(301) }).error, /street/);
+    assert.match(buildCheckoutProfile({ ...validProfile, street: "x".repeat(501) }).error, /street/);
+});
+
+test("checkout profile supports marketplace delivery addresses up to 500 characters", () => {
+    const result = buildCheckoutProfile({ ...validProfile, street: "x".repeat(500) });
+    assert.equal(result.error, undefined);
+    assert.equal(result.value.street.length, 500);
 });
 
 test("checkout profile accepts omitted optional fields and rejects invalid email", () => {

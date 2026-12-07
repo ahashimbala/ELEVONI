@@ -734,6 +734,21 @@ const updateCheckoutProfile = async(req, res) => {
     }
 };
 
+const deleteCheckoutProfile = async(req, res) => {
+    try {
+        const user = await userModel.findByIdAndUpdate(
+            req.auth.userId,
+            { $unset: { checkoutProfile: 1 } },
+            { new: true }
+        ).select("name email role checkoutProfile");
+        if (!user) return res.status(404).json({ success: false, message: "Account not found" });
+        return res.json({ success: true, message: "Saved checkout information removed", user });
+    } catch (error) {
+        logSafeError("Checkout profile deletion failed", error);
+        return res.status(500).json({ success: false, message: "Unable to remove saved checkout information" });
+    }
+};
+
 const currentUser = async(req, res) => {
     try {
         const user = await userModel
@@ -764,5 +779,6 @@ export {
     googleLogin,
     completeGoogleSignup,
     currentUser,
-    updateCheckoutProfile
+    updateCheckoutProfile,
+    deleteCheckoutProfile
 };

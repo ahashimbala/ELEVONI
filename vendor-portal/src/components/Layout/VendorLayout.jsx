@@ -1,7 +1,8 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/auth-context";
-import vendorLogo from "../../assets/elevoni-logo.png";
+import vendorLogo from "../../assets/elevoni_logo_transparent.png";
+import PushNotificationSettings from "../PushNotificationSettings";
 import "./VendorLayout.css";
 
 const HomeIcon = (props) => <svg viewBox="0 0 24 24" fill="currentColor" {...props}><path d="M12 3 2.5 11h2.2v9h5.4v-5.8h3.8V20h5.4v-9h2.2L12 3z" /></svg>;
@@ -68,6 +69,7 @@ const VendorLayout = () => {
         </div>
       </header>
       <main className="vendor-main"><Outlet /></main>
+      <PushNotificationSettings />
       <footer className="vendor-footer">
         <div className="vendor-footer-inner">
           <div className="vendor-footer-brand">

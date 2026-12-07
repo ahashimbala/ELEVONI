@@ -1,4 +1,4 @@
-const CACHE_NAME = "elevoni-vendor-shell-v4";
+const CACHE_NAME = "elevoni-vendor-shell-v6";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/apple-touch-icon.png", "/icons/elevoni-192.png", "/icons/elevoni-512.png", "/icons/elevoni-512-maskable.png"];
 
 self.addEventListener("install", (event) => {
@@ -11,6 +11,35 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
   );
   self.clients.claim();
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text?.() || "You have a vendor update from Elevoni." }; }
+  event.waitUntil(self.registration.showNotification(typeof data.title === "string" ? data.title : "Elevoni vendor update", {
+    body: typeof data.body === "string" ? data.body : "There is a new update for your vendor account.",
+    icon: "/icons/elevoni-192.png",
+    badge: "/icons/elevoni-192.png",
+    tag: typeof data.tag === "string" ? data.tag : "elevoni-vendor-update",
+    data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" },
+    renotify: false,
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
 
 self.addEventListener("fetch", (event) => {

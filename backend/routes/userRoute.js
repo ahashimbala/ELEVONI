@@ -5,10 +5,12 @@ import {
     googleLogin,
     completeGoogleSignup,
     currentUser,
-    updateCheckoutProfile
+    updateCheckoutProfile,
+    deleteCheckoutProfile
 } from "../controllers/userController.js";
 import authMiddleware, { requireRole } from "../middleware/auth.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
+import { getPushPublicKey, savePushSubscription, removePushSubscription } from "../controllers/pushSubscriptionController.js";
 
 const userRouter = express.Router();
 const loginLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 10, keyPrefix: "login", message: "Too many sign-in attempts. Please wait 15 minutes and try again." });
@@ -21,5 +23,9 @@ userRouter.post("/google", googleLimiter, express.urlencoded({ extended: false, 
 userRouter.post("/google/complete-signup", googleLimiter, completeGoogleSignup);
 userRouter.get("/me", authMiddleware, currentUser);
 userRouter.put("/checkout-profile", authMiddleware, requireRole("customer"), updateCheckoutProfile);
+userRouter.delete("/checkout-profile", authMiddleware, requireRole("customer"), deleteCheckoutProfile);
+userRouter.get("/push/public-key", authMiddleware, getPushPublicKey);
+userRouter.post("/push/subscribe", authMiddleware, savePushSubscription);
+userRouter.delete("/push/subscribe", authMiddleware, removePushSubscription);
 
 export default userRouter;
