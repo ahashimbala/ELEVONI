@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/auth-context";
+import vendorLogo from "../../assets/elevoni-logo.png";
 import "./VendorLayout.css";
 
 const HomeIcon = (props) => <svg viewBox="0 0 24 24" fill="currentColor" {...props}><path d="M12 3 2.5 11h2.2v9h5.4v-5.8h3.8V20h5.4v-9h2.2L12 3z" /></svg>;
@@ -20,14 +21,17 @@ const navigation = [
 const VendorLayout = () => {
   const { isAuthenticated, signOut, user } = useContext(AuthContext);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(() => { try { return !sessionStorage.getItem("elevoni-vendor-splash-seen"); } catch { return true; } });
+  useEffect(() => { if (!showSplash) return; const timer = window.setTimeout(() => { setShowSplash(false); try { sessionStorage.setItem("elevoni-vendor-splash-seen", "1"); } catch {} }, 1050); return () => window.clearTimeout(timer); }, [showSplash]);
   const accountInitial = String(user?.name || user?.email || "?").trim().charAt(0).toUpperCase() || "?";
 
   return (
     <div className="vendor-app">
+      {showSplash && <div className="vendor-splash" role="status" aria-label="Loading Elevoni Vendor Portal"><div className="vendor-splash-mark"><img src={vendorLogo} alt="" /></div><p>Vendor portal</p><span className="vendor-splash-loader" /></div>}
       <header className="vendor-header">
         <div className="vendor-header-inner">
           <Link to="/" className="vendor-brand" aria-label="Elevoni Vendor Portal home">
-            <img src={logo} alt="Elevoni Farms" className="vendor-brand-logo" />
+            <img src={vendorLogo} alt="Elevoni Farms" className="vendor-brand-logo" />
             <span className="vendor-brand-divider" aria-hidden="true" />
             <span className="vendor-brand-sub">Vendor portal</span>
           </Link>

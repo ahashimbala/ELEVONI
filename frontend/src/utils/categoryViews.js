@@ -187,7 +187,7 @@ const buildSubcategoryCards = ({
             summary: child.summary || "",
             status: child.status,
             path: categoryPath(category.slug, child.slug),
-            media: child.media || null,
+            media: child.media || category.media || null,
             childNames: [],
             availability: describeAvailability({
                 status: child.status,
