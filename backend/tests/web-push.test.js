@@ -74,7 +74,7 @@ test("VAPID public key is exposed only when matching keys and a subject are conf
   const keys = generateVapidKeys();
   process.env.VAPID_PUBLIC_KEY = keys.publicKey;
   process.env.VAPID_PRIVATE_KEY = keys.privateKey;
-  process.env.VAPID_SUBJECT = "mailto:test@example.com";
+  process.env.VAPID_SUBJECT = "mailto:push@test-domain.dev";
   assert.equal(getVapidPublicKey(), keys.publicKey);
   process.env.VAPID_PRIVATE_KEY = generateVapidKeys().privateKey;
   assert.equal(getVapidPublicKey(), "");
@@ -83,6 +83,21 @@ test("VAPID public key is exposed only when matching keys and a subject are conf
   if (previous.subject === undefined) delete process.env.VAPID_SUBJECT; else process.env.VAPID_SUBJECT = previous.subject;
 });
 
+
+
+test("VAPID configuration rejects placeholder and localhost subjects", () => {
+  const previous = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY, subject: process.env.VAPID_SUBJECT };
+  const keys = generateVapidKeys();
+  process.env.VAPID_PUBLIC_KEY = keys.publicKey;
+  process.env.VAPID_PRIVATE_KEY = keys.privateKey;
+  process.env.VAPID_SUBJECT = "mailto:your-support-email@example.com";
+  const status = getVapidConfigurationStatus();
+  assert.equal(status.configured, false);
+  assert.match(status.reason, /real mailto: contact email or public HTTPS URL/);
+  if (previous.publicKey === undefined) delete process.env.VAPID_PUBLIC_KEY; else process.env.VAPID_PUBLIC_KEY = previous.publicKey;
+  if (previous.privateKey === undefined) delete process.env.VAPID_PRIVATE_KEY; else process.env.VAPID_PRIVATE_KEY = previous.privateKey;
+  if (previous.subject === undefined) delete process.env.VAPID_SUBJECT; else process.env.VAPID_SUBJECT = previous.subject;
+});
 
 test("VAPID configuration diagnostics identify missing keys without exposing secrets", () => {
   const previous = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY, subject: process.env.VAPID_SUBJECT };

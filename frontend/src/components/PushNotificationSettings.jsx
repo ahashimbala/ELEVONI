@@ -34,7 +34,6 @@ const PushNotificationSettings = () => {
   const { url, token } = useContext(StoreContext);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [busyTest, setBusyTest] = useState(false);
   const [supported, setSupported] = useState(false);
   const [setupReady, setSetupReady] = useState(false);
   const [permissionGrantedPending, setPermissionGrantedPending] = useState(false);
@@ -161,17 +160,6 @@ const PushNotificationSettings = () => {
     } finally { setBusy(false); }
   };
 
-  const sendTest = async () => {
-    if (!enabled || busyTest) return;
-    setBusyTest(true);
-    try {
-      const response = await axios.post(`${url}/api/user/push/test`, {}, { headers: { token } });
-      toast.success(response.data?.message || "Test notification sent to push service. Check this device.");
-    } catch (error) {
-      toast.error(error.response?.data?.message || error.message || "Push test failed.");
-    } finally { setBusyTest(false); }
-  };
-
   const disable = async () => {
     if (busy) return;
     setBusy(true);
@@ -203,7 +191,6 @@ const PushNotificationSettings = () => {
         <button type="button" onClick={enabled ? disable : enable} disabled={!supported || busy || (isIOSDevice() && !enabled && !setupReady)}>
           {!supported ? "Not supported in this browser" : busy ? "Please wait…" : enabled ? "Turn off notifications" : permissionGrantedPending ? "Finish enabling notifications" : "Enable notifications"}
         </button>
-        {enabled && <button type="button" onClick={sendTest} disabled={busyTest}>{busyTest ? "Sending test…" : "Send test notification"}</button>}
       </div>
     </section>
   );

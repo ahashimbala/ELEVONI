@@ -34,7 +34,6 @@ export default function PushNotificationSettings() {
   const { token, isAuthenticated } = useContext(AuthContext);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [busyTest, setBusyTest] = useState(false);
   const [supported, setSupported] = useState(false);
   const [setupReady, setSetupReady] = useState(false);
   const [permissionGrantedPending, setPermissionGrantedPending] = useState(false);
@@ -167,17 +166,6 @@ export default function PushNotificationSettings() {
     } finally { setBusy(false); }
   };
 
-  const sendTest = async () => {
-    if (!enabled || busyTest) return;
-    setBusyTest(true);
-    try {
-      const response = await api.post("/api/user/push/test");
-      toast.success(response.data?.message || "Test notification sent to push service. Check this device.");
-    } catch (error) {
-      toast.error(error.response?.data?.message || error.message || "Push test failed.");
-    } finally { setBusyTest(false); }
-  };
-
   if (!isAuthenticated) return null;
   return (
     <section className="vendor-push-settings" aria-label="Vendor notifications">
@@ -186,7 +174,6 @@ export default function PushNotificationSettings() {
         <button type="button" onClick={toggle} disabled={!supported || busy || (isIOSDevice() && !enabled && !setupReady)}>
           {!supported ? "Not supported" : busy ? "Please wait…" : enabled ? "Turn off notifications" : permissionGrantedPending ? "Finish enabling notifications" : "Enable notifications"}
         </button>
-        {enabled && <button type="button" onClick={sendTest} disabled={busyTest}>{busyTest ? "Sending test…" : "Send test notification"}</button>}
       </div>
     </section>
   );

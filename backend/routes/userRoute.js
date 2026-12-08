@@ -10,7 +10,7 @@ import {
 } from "../controllers/userController.js";
 import authMiddleware, { requireRole } from "../middleware/auth.js";
 import { createRateLimiter } from "../middleware/rateLimit.js";
-import { getPushPublicKey, savePushSubscription, removePushSubscription, sendPushTestNotification } from "../controllers/pushSubscriptionController.js";
+import { getPushPublicKey, savePushSubscription, removePushSubscription } from "../controllers/pushSubscriptionController.js";
 
 const userRouter = express.Router();
 const loginLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 10, keyPrefix: "login", message: "Too many sign-in attempts. Please wait 15 minutes and try again." });
@@ -27,6 +27,5 @@ userRouter.delete("/checkout-profile", authMiddleware, requireRole("customer"), 
 userRouter.get("/push/public-key", authMiddleware, getPushPublicKey);
 userRouter.post("/push/subscribe", authMiddleware, savePushSubscription);
 userRouter.delete("/push/subscribe", authMiddleware, removePushSubscription);
-userRouter.post("/push/test", authMiddleware, createRateLimiter({ windowMs: 60_000, max: 3, keyPrefix: "push-test", message: "Too many push tests. Try again in a minute." }), sendPushTestNotification);
 
 export default userRouter;

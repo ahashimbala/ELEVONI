@@ -6,7 +6,7 @@ Set these in the **backend API deployment** environment (not only the admin or s
 
 - `VAPID_PUBLIC_KEY`
 - `VAPID_PRIVATE_KEY` (secret)
-- `VAPID_SUBJECT` (`mailto:valid-contact@example.com` or an HTTPS contact URL)
+- `VAPID_SUBJECT` (a real `mailto:you@your-domain.com` contact email or public HTTPS URL; do not use `example.com`, `localhost`, or a placeholder)
 
 The public/private keys must be a matching pair. Generate a pair from the backend folder with `npm run generate:vapid`. If you change the VAPID pair, each browser/device must renew its push subscription. Use the app's Enable notifications button again; this update checks the existing subscription key and recreates it when it differs.
 
@@ -14,7 +14,7 @@ The public/private keys must be a matching pair. Generate a pair from the backen
 
 1. Sign in to the intended customer, vendor, or admin account in the exact browser/device that should receive alerts.
 2. Open the notification settings and enable notifications. Browser permission must be **Allowed**.
-3. Click **Send test notification** / **Test alert**.
+3. Trigger a real notification event (for example, a marketplace order or an order status update) and verify the intended recipient receives it.
 4. If the API reports `no_subscriptions`, enable notifications again while signed in to that account.
 5. If it reports `delivery_failed`, check the backend logs for `[push] Delivery failed` and the HTTP status code. Do not share subscription endpoints, private VAPID keys, or auth/p256dh keys.
 6. If the API says the push service accepted it but no notification appears, check the browser's site notification permission, OS notification settings / Focus or Do Not Disturb, and that the correct app/site is installed/opened. Push service acceptance is not proof the OS displayed it.
@@ -25,4 +25,8 @@ When a marketplace checkout order is saved successfully, the backend sends an ad
 
 ## 4. Deployment
 
-Deploy the updated backend and all three web apps (storefront, vendor portal, admin). The push test endpoint is `POST /api/user/push/test` and requires the user's normal authentication token. It is rate-limited.
+Deploy the updated backend and all three web apps (storefront, vendor portal, admin). The temporary push test endpoint has been removed from the application. Validate delivery using real notification events in a controlled test account.
+
+## 4. Apple `BadJwtToken` (HTTP 403)
+
+Apple's `web.push.apple.com` returns `BadJwtToken` when the VAPID JWT is missing/invalid, signed by the wrong private key, has a `sub` that is not a valid `mailto:` or HTTPS contact URI, has an `aud` that is not the push-service origin, or expires more than 24 hours in the future. This project creates a 12-hour expiry and derives `aud` from the subscription endpoint origin. Check the deployed backend's `VAPID_SUBJECT` first; never use the generated example placeholder. Use a real contact email or public HTTPS URL, redeploy the backend, then trigger a real notification event. Do not rotate VAPID keys unless you also resubscribe each browser/device.

@@ -28,11 +28,42 @@ export function generateVapidKeys() {
   return { publicKey: base64url(ecdh.getPublicKey()), privateKey: base64url(privateKey) };
 }
 
+function isValidVapidSubject(subject) {
+  if (typeof subject !== "string" || !subject.trim()) return false;
+  const value = subject.trim();
+  if (value.startsWith("mailto:")) {
+    const email = value.slice("mailto:".length);
+    const match = email.match(/^([^\s@]+)@([^\s@]+)$/);
+    if (!match) return false;
+    const domain = match[2].toLowerCase();
+    return !["localhost", "example.com", "example.org", "example.net"].includes(domain)
+      && !domain.endsWith(".localhost")
+      && !domain.endsWith(".local");
+  }
+  if (value.startsWith("https://")) {
+    try {
+      const url = new URL(value);
+      return Boolean(url.hostname.includes(".")
+        && !["localhost", "example.com", "example.org", "example.net"].includes(url.hostname.toLowerCase())
+        && !url.hostname.toLowerCase().endsWith(".localhost")
+        && !url.hostname.toLowerCase().endsWith(".local"));
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function vapidConfig() {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT;
-  if (!publicKey || !privateKey || !subject || !(subject.startsWith("mailto:") || subject.startsWith("https://"))) return null;
+  if (!publicKey || !privateKey || !isValidVapidSubject(subject)) {
+    if (subject && !isValidVapidSubject(subject)) {
+      throw new Error("VAPID_SUBJECT must be a real mailto: contact email or public HTTPS URL (not a placeholder or localhost)");
+    }
+    return null;
+  }
   const pub = fromBase64url(publicKey);
   const priv = fromBase64url(privateKey);
   if (pub.length !== 65 || priv.length !== 32) throw new Error("VAPID keys must be valid P-256 base64url keys");

@@ -34,7 +34,6 @@ const isIOSHomeScreenApp = () => {
 export default function PushNotificationSettings() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [busyTest, setBusyTest] = useState(false);
   const [supported, setSupported] = useState(false);
   const [unavailableReason, setUnavailableReason] = useState("");
   const [setupReady, setSetupReady] = useState(false);
@@ -203,17 +202,6 @@ export default function PushNotificationSettings() {
     }
   };
 
-  const sendTest = async () => {
-    if (!enabled || busyTest || !token) return;
-    setBusyTest(true);
-    try {
-      const response = await api.post(`${url}/api/user/push/test`, {}, { headers: { token } });
-      toast.success(response.data?.message || "Test notification sent to push service. Check this device.");
-    } catch (error) {
-      toast.error(error.response?.data?.message || error.message || "Push test failed.");
-    } finally { setBusyTest(false); }
-  };
-
   return <div className="admin-push-actions">
   <button
     className="admin-push-toggle"
@@ -225,6 +213,5 @@ export default function PushNotificationSettings() {
   >
     {!supported ? "Push unavailable" : busy ? "Please wait…" : enabled ? "Admin alerts on" : permissionGrantedPending ? "Finish enabling notifications" : "Enable admin alerts"}
   </button>
-  {enabled && <button className="admin-push-test" type="button" onClick={sendTest} disabled={busyTest}>{busyTest ? "Sending test…" : "Test alert"}</button>}
   </div>;
 }
