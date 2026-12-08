@@ -1,5 +1,6 @@
 import PushSubscription from "../models/pushSubscriptionModel.js";
-import { getVapidPublicKey } from "../services/webPush.js";
+import { getVapidPublicKey, getVapidConfigurationStatus } from "../services/webPush.js";
+import { notifyUser } from "../services/pushNotifications.js";
 
 const userId = (req) => req.auth?.userId || req.auth?.id;
 
@@ -42,4 +43,20 @@ export async function removePushSubscription(req, res) {
   } catch {
     return res.status(500).json({ success: false, message: "Unable to remove notification settings." });
   }
+}
+
+
+export async function sendPushTestNotification(req, res) {
+  const config = getVapidConfigurationStatus();
+  if (!config.configured) return res.status(503).json({ success: false, message: `Push configuration issue: ${config.reason}` });
+  const result = await notifyUser(userId(req), {
+    title: "Elevoni test notification",
+    body: "Push delivery test. If you can see this, this browser/device received a notification.",
+    url: "/myorders",
+    tag: `elevoni-push-test-${Date.now()}`,
+  });
+  if (result.sent > 0) return res.json({ success: true, message: `Push service accepted ${result.sent} test notification(s).`, result });
+  if (result.reason === "no_subscriptions") return res.status(409).json({ success: false, message: "This account has no saved push subscription. Enable notifications again on this browser/device.", result });
+  if (result.reason === "delivery_failed") return res.status(502).json({ success: false, message: "Push service rejected the notification. Check the backend logs for the push status code.", result });
+  return res.status(503).json({ success: false, message: `Push test could not be sent (${result.reason || "unknown"}).`, result });
 }

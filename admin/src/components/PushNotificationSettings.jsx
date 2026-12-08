@@ -20,6 +20,7 @@ const getPushRegistration = async () => {
 export default function PushNotificationSettings() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyTest, setBusyTest] = useState(false);
   const [supported, setSupported] = useState(false);
   const [unavailableReason, setUnavailableReason] = useState("");
   const token = localStorage.getItem("token") || "";
@@ -94,12 +95,17 @@ export default function PushNotificationSettings() {
         const keyResponse = await api.get(`${url}/api/user/push/public-key`, { headers: { token } });
         const publicKey = keyResponse.data?.publicKey;
         if (!publicKey) throw new Error("Push notifications are not configured on Elevoni yet.");
+        const applicationServerKey = decodeApplicationServerKey(publicKey);
         let subscription = await registration.pushManager.getSubscription();
+        const currentKey = subscription?.options?.applicationServerKey;
+        const currentKeyBytes = currentKey ? new Uint8Array(currentKey) : null;
+        const keyMatches = currentKeyBytes && currentKeyBytes.length === applicationServerKey.length && currentKeyBytes.every((byte, index) => byte === applicationServerKey[index]);
+        if (subscription && !keyMatches) {
+          await subscription.unsubscribe();
+          subscription = null;
+        }
         if (!subscription) {
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: decodeApplicationServerKey(publicKey),
-          });
+          subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         }
         const response = await api.post(`${url}/api/user/push/subscribe`, subscription.toJSON(), { headers: { token } });
         if (response.data?.success !== true) throw new Error(response.data?.message || "Could not enable notifications.");
@@ -113,7 +119,19 @@ export default function PushNotificationSettings() {
     }
   };
 
-  return <button
+  const sendTest = async () => {
+    if (!enabled || busyTest || !token) return;
+    setBusyTest(true);
+    try {
+      const response = await api.post(`${url}/api/user/push/test`, {}, { headers: { token } });
+      toast.success(response.data?.message || "Test notification sent to push service. Check this device.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Push test failed.");
+    } finally { setBusyTest(false); }
+  };
+
+  return <div className="admin-push-actions">
+  <button
     className="admin-push-toggle"
     type="button"
     onClick={toggle}
@@ -122,5 +140,7 @@ export default function PushNotificationSettings() {
     aria-label={unavailableReason || (enabled ? "Disable admin push notifications" : "Enable admin push notifications")}
   >
     {!supported ? "Push unavailable" : busy ? "Please wait…" : enabled ? "Admin alerts on" : "Enable admin alerts"}
-  </button>;
+  </button>
+  {enabled && <button className="admin-push-test" type="button" onClick={sendTest} disabled={busyTest}>{busyTest ? "Sending test…" : "Test alert"}</button>}
+  </div>;
 }

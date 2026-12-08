@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { generateVapidKeys, encryptPushPayload, createVapidAuthorization, getVapidPublicKey } from "../services/webPush.js";
+import { generateVapidKeys, encryptPushPayload, createVapidAuthorization, getVapidPublicKey, getVapidConfigurationStatus } from "../services/webPush.js";
 
 const base64url = (buffer) => Buffer.from(buffer).toString("base64url");
 
@@ -78,6 +78,23 @@ test("VAPID public key is exposed only when matching keys and a subject are conf
   assert.equal(getVapidPublicKey(), keys.publicKey);
   process.env.VAPID_PRIVATE_KEY = generateVapidKeys().privateKey;
   assert.equal(getVapidPublicKey(), "");
+  if (previous.publicKey === undefined) delete process.env.VAPID_PUBLIC_KEY; else process.env.VAPID_PUBLIC_KEY = previous.publicKey;
+  if (previous.privateKey === undefined) delete process.env.VAPID_PRIVATE_KEY; else process.env.VAPID_PRIVATE_KEY = previous.privateKey;
+  if (previous.subject === undefined) delete process.env.VAPID_SUBJECT; else process.env.VAPID_SUBJECT = previous.subject;
+});
+
+
+test("VAPID configuration diagnostics identify missing keys without exposing secrets", () => {
+  const previous = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY, subject: process.env.VAPID_SUBJECT };
+  delete process.env.VAPID_PUBLIC_KEY;
+  delete process.env.VAPID_PRIVATE_KEY;
+  delete process.env.VAPID_SUBJECT;
+  const status = getVapidConfigurationStatus();
+  assert.equal(status.configured, false);
+  assert.match(status.reason, /VAPID_PUBLIC_KEY/);
+  assert.match(status.reason, /VAPID_PRIVATE_KEY/);
+  assert.match(status.reason, /VAPID_SUBJECT/);
+  assert.equal(JSON.stringify(status).includes("PRIVATE_KEY_VALUE"), false);
   if (previous.publicKey === undefined) delete process.env.VAPID_PUBLIC_KEY; else process.env.VAPID_PUBLIC_KEY = previous.publicKey;
   if (previous.privateKey === undefined) delete process.env.VAPID_PRIVATE_KEY; else process.env.VAPID_PRIVATE_KEY = previous.privateKey;
   if (previous.subject === undefined) delete process.env.VAPID_SUBJECT; else process.env.VAPID_SUBJECT = previous.subject;

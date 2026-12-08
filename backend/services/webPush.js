@@ -43,6 +43,21 @@ function vapidConfig() {
   return { publicKey, privateKey: priv, publicBytes: pub, subject };
 }
 
+export function getVapidConfigurationStatus() {
+  const missing = [
+    !process.env.VAPID_PUBLIC_KEY && "VAPID_PUBLIC_KEY",
+    !process.env.VAPID_PRIVATE_KEY && "VAPID_PRIVATE_KEY",
+    !process.env.VAPID_SUBJECT && "VAPID_SUBJECT",
+  ].filter(Boolean);
+  if (missing.length) return { configured: false, reason: `Missing environment variables: ${missing.join(", ")}` };
+  try {
+    vapidConfig();
+    return { configured: true, reason: "configured" };
+  } catch (error) {
+    return { configured: false, reason: String(error?.message || "invalid_vapid_config").slice(0, 160) };
+  }
+}
+
 export function getVapidPublicKey() {
   try { return vapidConfig()?.publicKey || ""; } catch { return ""; }
 }

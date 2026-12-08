@@ -3,7 +3,7 @@ import userModel from "../models/userModel.js";
 import { buildOrderSnapshot } from "./orderPricing.js";
 import { buildOrderBuyerSnapshot } from "../services/orderBuyerSnapshot.js";
 import { buildPaginationMeta, countMatching, parsePagination } from "../services/pagination.js";
-import { notifyCustomer } from "../services/pushNotifications.js";
+import { notifyCustomer, notifyAdmins } from "../services/pushNotifications.js";
 
 const ORDER_STATUSES = ["pending confirmation", "confirmed", "processing", "out_for_delivery", "delivered", "cancelled"];
 
@@ -40,6 +40,8 @@ const createOrderHandlers = ({ OrderModel = orderModel, UserModel = userModel, s
                 paymentReference: null
             }).save();
             await UserModel.findByIdAndUpdate(req.auth.userId, { cartData: {} }).catch(() => {});
+            void notifyAdmins({ title: "New customer order", body: `Order ${String(order._id).slice(-8)} is awaiting confirmation.`, url: "/orders", tag: `new-direct-order-${order._id}` });
+            void notifyCustomer(order.userId, { title: "Order received", body: "Elevoni received your order and will confirm it shortly.", url: "/myorders", tag: `direct-order-created-${order._id}` });
             return res.status(201).json({ success: true, message: "Manual order recorded for confirmation", orderId: order._id, data: order });
         } catch (error) {
             return res.status(400).json({ success: false, message: error.message || "Unable to create order" });

@@ -13,12 +13,13 @@ export default function PushNotificationSettings() {
   const { token, isAuthenticated } = useContext(AuthContext);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyTest, setBusyTest] = useState(false);
   const [supported, setSupported] = useState(false);
 
   useEffect(() => {
     let active = true;
     const check = async () => {
-      const canPush = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+      const canPush = window.isSecureContext && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
       if (!active) return;
       setSupported(canPush);
       if (!canPush || !isAuthenticated) return;
@@ -58,8 +59,13 @@ export default function PushNotificationSettings() {
         if (!publicKey) throw new Error("Push notifications are not configured on Elevoni yet.");
         await navigator.serviceWorker.register("/sw.js");
         const registration = await navigator.serviceWorker.ready;
+        const applicationServerKey = decodeApplicationServerKey(publicKey);
         let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeApplicationServerKey(publicKey) });
+        const currentKey = subscription?.options?.applicationServerKey;
+        const currentKeyBytes = currentKey ? new Uint8Array(currentKey) : null;
+        const keyMatches = currentKeyBytes && currentKeyBytes.length === applicationServerKey.length && currentKeyBytes.every((byte, index) => byte === applicationServerKey[index]);
+        if (subscription && !keyMatches) { await subscription.unsubscribe(); subscription = null; }
+        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
         const response = await api.post("/api/user/push/subscribe", subscription.toJSON());
         if (response.data?.success !== true) throw new Error(response.data?.message || "Could not enable notifications.");
         setEnabled(true);
@@ -70,13 +76,27 @@ export default function PushNotificationSettings() {
     } finally { setBusy(false); }
   };
 
+  const sendTest = async () => {
+    if (!enabled || busyTest) return;
+    setBusyTest(true);
+    try {
+      const response = await api.post("/api/user/push/test");
+      toast.success(response.data?.message || "Test notification sent to push service. Check this device.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Push test failed.");
+    } finally { setBusyTest(false); }
+  };
+
   if (!isAuthenticated) return null;
   return (
     <section className="vendor-push-settings" aria-label="Vendor notifications">
       <div><strong>Vendor notifications</strong><p>Get alerts about buyer interest, application reviews and listing approval.</p></div>
-      <button type="button" onClick={toggle} disabled={!supported || busy}>
-        {!supported ? "Not supported" : busy ? "Please wait…" : enabled ? "Turn off notifications" : "Enable notifications"}
-      </button>
+      <div className="vendor-push-actions">
+        <button type="button" onClick={toggle} disabled={!supported || busy}>
+          {!supported ? "Not supported" : busy ? "Please wait…" : enabled ? "Turn off notifications" : "Enable notifications"}
+        </button>
+        {enabled && <button type="button" onClick={sendTest} disabled={busyTest}>{busyTest ? "Sending test…" : "Send test notification"}</button>}
+      </div>
     </section>
   );
 }

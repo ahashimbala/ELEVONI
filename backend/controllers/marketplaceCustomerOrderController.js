@@ -4,7 +4,7 @@ import MarketplaceCustomerOrder from "../models/marketplaceCustomerOrderModel.js
 import Product from "../models/Product.js";
 import User from "../models/userModel.js";
 import vendorSaleModel from "../models/vendorSaleModel.js";
-import { notifyCustomer } from "../services/pushNotifications.js";
+import { notifyCustomer, notifyAdmins } from "../services/pushNotifications.js";
 
 const userId = req => req.auth?.userId || req.auth?.id;
 const dueInTwoDays = () => new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
@@ -48,6 +48,14 @@ export async function createMarketplaceCustomerOrder(req, res, next) {
       buyerUserId: buyerId, buyerName: buyerName.trim().slice(0,160), buyerEmail: buyerEmail.trim().toLowerCase().slice(0,160), buyerPhone: buyerPhone.trim().slice(0,40), deliveryAddress: deliveryAddress.trim().slice(0,500),
       items: snapshots, subtotal, deliveryFee: 0, amount: subtotal, commissionRate, commissionAmount, vendorNetAmount, idempotencyKey: idempotencyKey || null, status: "pending_availability", availabilityDueAt: dueInTwoDays()
     });
+    // Notify admin subscribers after the order is persisted. Delivery is best-effort and must not fail checkout.
+    void notifyAdmins({
+      title: "New marketplace order",
+      body: `${order.reference}: ${order.buyerName} placed an order for ${order.items.length} product(s).`,
+      url: "/orders",
+      tag: `marketplace-new-order-${order._id}`,
+    });
+    void notifyCustomer(order.buyerUserId, { title: "Marketplace order received", body: `Order ${order.reference} was received and is awaiting availability confirmation.`, url: "/myorders", tag: `marketplace-order-created-${order._id}` });
     return res.status(201).json({ success: true, message: "Order received. Elevoni will confirm availability within 2 days before payment.", data: order });
   } catch (error) { return next(error); }
 }

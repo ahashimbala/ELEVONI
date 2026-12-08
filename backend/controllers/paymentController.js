@@ -4,7 +4,7 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import { buildOrderSnapshot } from "./orderPricing.js";
 import { buildOrderBuyerSnapshot } from "../services/orderBuyerSnapshot.js";
-import { notifyCustomer } from "../services/pushNotifications.js";
+import { notifyCustomer, notifyAdmins } from "../services/pushNotifications.js";
 
 export const paystack = PaystackJS(process.env.PAYSTACK_SECRET_KEY);
 const orderResponse = (order) => ({
@@ -120,6 +120,7 @@ const createPaymentHandlers = ({
                     url: "/myorders",
                     tag: `payment-${updated._id}`,
                 }).catch(() => {});
+                void notifyAdmins({ title: "Order payment confirmed", body: `Order ${String(updated._id).slice(-8)} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `direct-order-paid-${updated._id}` });
                 return res.json({ success: true, message: "Payment verified", data: orderResponse(updated) });
             }
 

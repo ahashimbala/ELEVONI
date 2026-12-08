@@ -4,7 +4,7 @@ import MarketplaceCustomerOrder from "../models/marketplaceCustomerOrderModel.js
 import userModel from "../models/userModel.js";
 import Product from "../models/Product.js";
 import { paystack } from "./paymentController.js";
-import { notifyCustomer } from "../services/pushNotifications.js";
+import { notifyCustomer, notifyAdmins } from "../services/pushNotifications.js";
 const userId = req => req.auth?.userId || req.auth?.id;
 
 export async function initializeMarketplacePayment(req, res, next) {
@@ -53,6 +53,7 @@ export async function verifyMarketplacePayment(req, res, next) {
       url: "/myorders",
       tag: `marketplace-payment-${order._id}`,
     }).catch(() => {});
+    void notifyAdmins({ title: "Marketplace payment confirmed", body: `Order ${order.reference} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `marketplace-order-paid-${order._id}` });
     return res.json({ success: true, message: "Marketplace payment verified.", data: order });
   } catch (error) { return next(error); }
 }
