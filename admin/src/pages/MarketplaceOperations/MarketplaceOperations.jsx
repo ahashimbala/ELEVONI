@@ -4,7 +4,7 @@ import api from "../../api";
 import "./MarketplaceOperations.css";
 
 const money = (n) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
-export default function MarketplaceOperations() {
+export default function MarketplaceOperations({ url }) {
   const [interests, setInterests] = useState([]);
   const [deals, setDeals] = useState([]);
   const [customerOrders, setCustomerOrders] = useState([]);
@@ -18,19 +18,29 @@ export default function MarketplaceOperations() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [a,b,c,d] = await Promise.all([api.get("/api/admin/marketplace/buyer-interests"), api.get("/api/admin/marketplace/deals"), api.get("/api/admin/marketplace/settings"), api.get("/api/admin/marketplace/customer-orders")]);
-      setInterests(a.data?.data || []); setDeals(b.data?.data || []); setSettings(c.data?.data || { commissionRate: 5, quoteValidityHours: 48 }); setCustomerOrders(d.data?.data || []);
-    } catch (e) { toast.error(e.response?.data?.message || "Unable to load marketplace operations."); }
-    finally { setLoading(false); }
-  }, []);
+      const results = await Promise.allSettled([
+        api.get(`${url}/api/admin/marketplace/buyer-interests`),
+        api.get(`${url}/api/admin/marketplace/deals`),
+        api.get(`${url}/api/admin/marketplace/settings`),
+        api.get(`${url}/api/admin/marketplace/customer-orders`),
+      ]);
+      const [interestsResult, dealsResult, settingsResult, ordersResult] = results;
+      if (interestsResult.status === "fulfilled") setInterests(interestsResult.value.data?.data || []);
+      if (dealsResult.status === "fulfilled") setDeals(dealsResult.value.data?.data || []);
+      if (settingsResult.status === "fulfilled") setSettings(settingsResult.value.data?.data || { commissionRate: 5, quoteValidityHours: 48 });
+      if (ordersResult.status === "fulfilled") setCustomerOrders(ordersResult.value.data?.data || []);
+      const failed = results.find(result => result.status === "rejected");
+      if (failed) toast.error(failed.reason?.response?.data?.message || "Some marketplace operations could not be loaded.");
+    } finally { setLoading(false); }
+  }, [url]);
   useEffect(() => { load(); }, [load]);
-  const saveSettings = async () => { try { await api.put("/api/admin/marketplace/settings", settings); toast.success("Marketplace settings saved. New quotations will use these values."); } catch(e) { toast.error(e.response?.data?.message || "Unable to save settings."); } };
+  const saveSettings = async () => { try { await api.put(`${url}/api/admin/marketplace/settings`, settings); toast.success("Marketplace settings saved. New quotations will use these values."); } catch(e) { toast.error(e.response?.data?.message || "Unable to save settings."); } };
   const createQuote = async (interest) => {
     const price = Number(prices[interest._id]);
     const deliveryCost = Number(delivery[interest._id] || 0);
     if (!Number.isFinite(price) || price <= 0) return toast.error("Enter a valid unit price.");
     setBusy(interest._id);
-    try { await api.post("/api/admin/marketplace/quotes", { interestId: interest._id, unitPrice: price, deliveryCost }); toast.success("Quotation created using the configured validity."); await load(); }
+    try { await api.post(`${url}/api/admin/marketplace/quotes`, { interestId: interest._id, unitPrice: price, deliveryCost }); toast.success("Quotation created using the configured validity."); await load(); }
     catch (e) { toast.error(e.response?.data?.message || "Could not create quotation."); }
     finally { setBusy(""); }
   };
@@ -41,7 +51,7 @@ export default function MarketplaceOperations() {
     if (action === "confirm_availability" && (!Number.isFinite(deliveryFee) || deliveryFee < 0)) return toast.error("Enter a valid delivery fee.");
     if (!window.confirm(`${action.replaceAll("_", " ")} for ${order.reference}?`)) return;
     setBusy(order._id);
-    try { await api.patch(`/api/admin/marketplace/customer-orders/${order._id}`, { action, deliveryFee, note }); toast.success("Customer marketplace order updated."); await load(); }
+    try { await api.patch(`${url}/api/admin/marketplace/customer-orders/${order._id}`, { action, deliveryFee, note }); toast.success("Customer marketplace order updated."); await load(); }
     catch (e) { toast.error(e.response?.data?.message || "Unable to update customer order."); }
     finally { setBusy(""); }
   };
@@ -52,7 +62,7 @@ export default function MarketplaceOperations() {
     if (["open_dispute","resolve_dispute","reject_transfer"].includes(action)) { note = window.prompt("Enter the review note:") || ""; if (!note.trim()) return; }
     if (!window.confirm(`Proceed with ${action.replaceAll("_"," ")} for ${deal.reference}?`)) return;
     setBusy(deal._id);
-    try { await api.patch(`/api/admin/marketplace/deals/${deal._id}`, { action, reference, note }); toast.success("Marketplace order updated."); await load(); }
+    try { await api.patch(`${url}/api/admin/marketplace/deals/${deal._id}`, { action, reference, note }); toast.success("Marketplace order updated."); await load(); }
     catch (e) { toast.error(e.response?.data?.message || "Action could not be completed."); }
     finally { setBusy(""); }
   };
@@ -64,7 +74,7 @@ export default function MarketplaceOperations() {
       <section><h2>Marketplace orders & manual transfers</h2>{deals.length===0?<p>No marketplace quotations or orders yet.</p>:deals.map(d=><article className="market-ops-card" key={d._id}><div><strong>{d.reference} · {d.productName}</strong><p>Buyer quote link: {import.meta.env.VITE_CUSTOMER_APP_URL ? <a href={`${import.meta.env.VITE_CUSTOMER_APP_URL}/marketplace/quote/${d.reference}`} target="_blank" rel="noreferrer">Open buyer quotation</a> : <span>Set VITE_CUSTOMER_APP_URL in admin deployment to generate a shareable link.</span>}</p><p>{d.quantity} {d.unit} × {money(d.unitPrice)} = {money(d.productSubtotal)} + delivery {money(d.deliveryCost)} = <b>{money(d.totalAmount)}</b></p><p>Commission ({d.commissionRate}%): {money(d.commissionAmount)} · Vendor net: {money(d.vendorNetAmount)}</p><small>Quote: {d.quoteStatus} · Payment: {d.paymentStatus} {d.paymentReference ? `(${d.paymentReference})` : ""} · Delivery: {d.orderStatus} · Payout: {d.payoutStatus}{d.payoutTargetAt ? ` · Target by ${new Date(d.payoutTargetAt).toLocaleDateString()}` : ""}</small></div><div className="market-ops-actions">
         {d.quoteStatus==="sent"&&<button disabled={Boolean(busy)} onClick={()=>act(d,"record_quote_acceptance")}>Record buyer acceptance</button>}
         {["unpaid","evidence_submitted"].includes(d.paymentStatus)&&d.quoteStatus==="accepted"&&<><button disabled={Boolean(busy)} onClick={()=>act(d,"verify_transfer",true)}>Verify bank transfer</button>{d.paymentStatus==="evidence_submitted"&&<button disabled={Boolean(busy)} onClick={()=>act(d,"reject_transfer")}>Reject transfer claim</button>}</>}
-        {["paid","supplier_fulfilling"].includes(d.orderStatus)&&<button disabled={Boolean(busy)} onClick={()=>{const evidenceUrl=window.prompt("Enter supplier delivery evidence URL or reference:")||"";if(evidenceUrl.trim()){setBusy(d._id);api.patch(`/api/admin/marketplace/deals/${d._id}`,{action:"submit_delivery",evidenceUrl}).then(load).catch(e=>toast.error(e.response?.data?.message||"Unable to record evidence")).finally(()=>setBusy(""));}}}>Record delivery evidence</button>}
+        {["paid","supplier_fulfilling"].includes(d.orderStatus)&&<button disabled={Boolean(busy)} onClick={()=>{const evidenceUrl=window.prompt("Enter supplier delivery evidence URL or reference:")||"";if(evidenceUrl.trim()){setBusy(d._id);api.patch(`${url}/api/admin/marketplace/deals/${d._id}`,{action:"submit_delivery",evidenceUrl}).then(load).catch(e=>toast.error(e.response?.data?.message||"Unable to record evidence")).finally(()=>setBusy(""));}}}>Record delivery evidence</button>}
         {d.orderStatus==="delivery_submitted"&&d.deliveryConfirmationStatus!=="confirmed"&&<><button disabled={Boolean(busy)} onClick={()=>act(d,"record_buyer_confirmation")}>Record buyer confirmation</button><button disabled={Boolean(busy)} onClick={()=>act(d,"record_buyer_followup")}>Record follow-up</button>{d.deliveryFollowUpCount>=2&&<button disabled={Boolean(busy)} onClick={()=>act(d,"move_to_manual_review")}>Move to manual review</button>}</>}
         {d.orderStatus==="delivery_submitted"&&["confirmed","manual_review"].includes(d.deliveryConfirmationStatus)&&<button disabled={Boolean(busy)} onClick={()=>act(d,"confirm_delivery")}>Confirm delivery</button>}
         {d.disputeStatus!=="open"&&!["completed","cancelled"].includes(d.orderStatus)&&<button disabled={Boolean(busy)} onClick={()=>act(d,"open_dispute")}>Open dispute / hold</button>}

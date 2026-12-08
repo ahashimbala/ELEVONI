@@ -105,3 +105,23 @@
 }.order-item { border-color:#e5e7df; background:#fff; }
 .order-item select { border-color:#dfe4da; background:#f8f9f6; color:#191c17; }
 .order-item select:focus { border-color:#7c8760; outline:2px solid #e5ebde; }
+
+.admin-marketplace-orders{margin:18px 20px 32px;padding:18px;border:1px solid #e2e6dc;border-radius:12px;background:#fbfcf9;color:#30352c}
+.admin-marketplace-orders-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.admin-marketplace-orders-header h3{margin:0 0 5px;font-size:18px}
+.admin-marketplace-orders-header p{margin:0;color:#687064;font-size:13px}
+.admin-marketplace-orders-header button,.admin-marketplace-order-actions button{border:1px solid #687653;border-radius:7px;background:#687653;color:#fff;padding:10px 14px;font-weight:600;cursor:pointer}
+.admin-marketplace-orders-header button:disabled,.admin-marketplace-order-actions button:disabled{opacity:.6;cursor:wait}
+.admin-marketplace-order-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,230px);gap:20px;padding:16px 0;border-top:1px solid #e5e8e0}
+.admin-marketplace-order-main{min-width:0;overflow-wrap:anywhere}
+.admin-marketplace-order-main>strong{font-size:15px;color:#22291e}
+.admin-marketplace-order-main p{margin:7px 0;font-size:13px;line-height:1.5}
+.admin-marketplace-order-main small{color:#73796e;font-size:11px}
+.admin-marketplace-order-note{padding:8px 10px;background:#f0f2eb;border-radius:6px}
+.admin-marketplace-order-actions{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+.admin-marketplace-order-actions label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600}
+.admin-marketplace-order-actions input,.admin-marketplace-order-actions textarea{width:100%;box-sizing:border-box;border:1px solid #d9dfd1;border-radius:6px;padding:9px;background:#fff;color:#222;font:inherit}
+.admin-marketplace-order-actions .secondary{background:#fff;color:#687653}
+.admin-marketplace-orders-empty,.admin-marketplace-orders-error{font-size:13px;padding:12px 0;color:#687064}
+.admin-marketplace-orders-error{color:#a43d32}
+@media(max-width:760px){.admin-marketplace-orders{margin:14px 10px 26px;padding:13px}.admin-marketplace-order-card{grid-template-columns:1fr;gap:14px}.admin-marketplace-orders-header{align-items:flex-start}.admin-marketplace-order-actions{max-width:none}}
