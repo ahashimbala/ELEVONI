@@ -1,4 +1,4 @@
-const CACHE_NAME = "elevoni-admin-shell-v1";
+const CACHE_NAME = "elevoni-admin-shell-v2";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.png", "/icons/admin-192.png", "/icons/admin-512.png", "/icons/admin-512-maskable.png"];
 
 self.addEventListener("install", (event) => {

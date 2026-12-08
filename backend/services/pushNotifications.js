@@ -24,8 +24,10 @@ const sendToUser = async (userId, notification) => {
     } catch (error) {
       failed += 1;
       const statusCode = Number(error?.statusCode) || 0;
-      errors.push({ statusCode, message: String(error?.message || "Push delivery failed").slice(0, 180) });
-      console.error("[push] Delivery failed", { statusCode, message: String(error?.message || "Push delivery failed").slice(0, 180) });
+      const endpointHost = String(error?.endpointHost || "unknown").slice(0, 160);
+      const responseBody = String(error?.responseBody || "").slice(0, 1200);
+      errors.push({ statusCode, endpointHost, responseBody, message: String(error?.message || "Push delivery failed").slice(0, 180) });
+      console.error("[push] Delivery failed", { statusCode, endpointHost, responseBody, message: String(error?.message || "Push delivery failed").slice(0, 180) });
       if ([404, 410].includes(statusCode)) await PushSubscription.deleteOne({ _id: subscription._id }).catch(() => {});
     }
   }));

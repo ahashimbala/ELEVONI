@@ -1,9 +1,17 @@
-const CACHE_NAME = "elevoni-vendor-shell-v7";
+const CACHE_NAME = "elevoni-vendor-shell-v8";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/apple-touch-icon.png", "/icons/elevoni-192.png", "/icons/elevoni-512.png", "/icons/elevoni-512-maskable.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_SHELL.map(async (url) => {
+      try {
+        const response = await fetch(url, { cache: "no-store" });
+        if (response.ok) await cache.put(url, response.clone());
+      } catch { /* Optional shell assets can be cached on the next visit. */ }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {

@@ -126,11 +126,22 @@ export function sendWebPush(subscription, payload) {
       },
       timeout: 10000,
     }, (response) => {
-      response.resume();
+      const chunks = [];
+      let received = 0;
+      response.on("data", (chunk) => {
+        if (received >= 4096) return;
+        const buffer = Buffer.from(chunk);
+        const remaining = 4096 - received;
+        chunks.push(buffer.subarray(0, remaining));
+        received += Math.min(buffer.length, remaining);
+      });
       response.on("end", () => {
-        if (response.statusCode >= 200 && response.statusCode < 300) return resolve({ statusCode: response.statusCode });
+        const responseBody = Buffer.concat(chunks).toString("utf8").replace(/[\r\n\t]+/g, " ").slice(0, 1200);
+        if (response.statusCode >= 200 && response.statusCode < 300) return resolve({ statusCode: response.statusCode, endpointHost: endpoint.hostname });
         const error = new Error(`Push service returned HTTP ${response.statusCode}`);
         error.statusCode = response.statusCode;
+        error.endpointHost = endpoint.hostname;
+        error.responseBody = responseBody;
         reject(error);
       });
     });
