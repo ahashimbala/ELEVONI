@@ -2,10 +2,10 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import axios from "axios";
-import { FaMicrophone, FaStop, FaVolumeUp, FaPaperPlane, FaArrowRight } from "react-icons/fa";
+import { FaMicrophone, FaStop, FaPaperPlane, FaArrowRight } from "react-icons/fa";
 import { resolveApiBaseUrl } from "../../utils/apiBase";
-import { formatNaira, marketplaceEnquiryUrl } from "../../utils/marketplace";
-import { ELEVONI_MARKETPLACE_ENQUIRY_PHONE } from "../../config/contact.js";
+import { formatNaira } from "../../utils/marketplace";
+import { addMarketplaceCartProduct } from "../../utils/marketplaceCart.js";
 import { ASSISTANT_CLIENT_TIMEOUT_MS, ASSISTANT_TRANSCRIPTION_TIMEOUT_MS } from "../../../../shared/assistantConfig.mjs";
 import { getAssistantVisitorId } from "../../../../shared/assistantVisitor.mjs";
 import { StoreContext } from "../../context/StoreContext";
@@ -37,31 +37,61 @@ function getErrorMessage(error, language = "en-NG") {
   return LANGUAGE_ERROR_MESSAGES[language] || LANGUAGE_ERROR_MESSAGES["en-NG"];
 }
 
-function ListingCard({ listing }) {
+const ASSISTANT_CARD_COPY = {
+  "en-NG": { direct: "Elevoni Direct", marketplace: "Marketplace listing", supplier: "Supplier", location: "Location not provided", stock: "Stock quantity is not confirmed", sufficient: "Recorded quantity meets the request; stock is not live-confirmed", partial: "Recorded stock is below the requested quantity", view: "View product", add: "Add to order", added: "Added to order", found: "Products found", original: "Catalogue name", from: "From", available: "Listed as available", preorder: "Pre-order", seasonal: "Seasonal", out: "Out of stock", directAvailability: "Confirm current availability with Elevoni", marketplaceAvailability: "Availability is checked before payment", addError: "Could not add this product to the cart. Open the product page and try again." },
+  "pcm-NG": { direct: "Elevoni Direct", marketplace: "Market listing", supplier: "Supplier", location: "Location no dey available", stock: "Dem never confirm stock quantity", sufficient: "Recorded quantity reach wetin you request; dem never confirm live stock", partial: "Stock wey dem record no reach the quantity wey you request", view: "View product", add: "Add to order", added: "Don add to order", found: "Products wey we find", original: "Catalogue name", from: "From", available: "Dem list am as available", preorder: "Pre-order", seasonal: "Seasonal", out: "E no dey stock", directAvailability: "Confirm availability with Elevoni", marketplaceAvailability: "Dem go confirm availability before payment", addError: "I no fit add am. Open the product page try again." },
+  "ha-NG": { direct: "Elevoni Direct", marketplace: "Jerin kasuwa", supplier: "Mai kaya", location: "Ba a bayar da wurin ba", stock: "Ba a tabbatar da adadin kaya ba", sufficient: "Adadin da aka rubuta ya kai wanda aka nema; ba a tabbatar da kaya a yanzu ba", partial: "Adadin kaya da aka rubuta bai kai wanda aka nema ba", view: "Duba kaya", add: "Ƙara zuwa oda", added: "An ƙara zuwa oda", found: "Kayayyakin da aka samu", original: "Sunan katalogi", from: "Daga", available: "An nuna yana samuwa", preorder: "Oda kafin shigowa", seasonal: "Na yanayi", out: "Babu kaya", directAvailability: "A tabbatar da samuwa tare da Elevoni", marketplaceAvailability: "Za a tabbatar da samuwa kafin biyan kuɗi", addError: "Ba a iya ƙara kayan ba. Buɗe shafin kayan sannan ka sake gwadawa." },
+  "ig-NG": { direct: "Elevoni Direct", marketplace: "Ngwaahịa ahịa", supplier: "Onye na-ebunye ngwaahịa", location: "E nyeghị ebe", stock: "Ekwenyebeghị ọnụọgụ ngwaahịa", sufficient: "Ọnụọgụ e dekọrọ ruru nke a chọrọ; a kwadobeghị ngwaahịa dị ugbu a", partial: "Ọnụọgụ e dekọrọ erughị nke a chọrọ", view: "Lee ngwaahịa", add: "Tinye n'usoro ịzụta", added: "Etinyela n'usoro ịzụta", found: "Ngwaahịa achọtara", original: "Aha katalọgụ", from: "Malite na", available: "E depụtara ya dị", preorder: "Ịtụ tupu ọ bịa", seasonal: "Nke oge", out: "Ọ dịghị ngwaahịa", directAvailability: "Kwenye na Elevoni ma ngwaahịa dị", marketplaceAvailability: "A ga-akwado ngwaahịa dị tupu ịkwụ ụgwọ", addError: "Enweghị ike itinye ngwaahịa a. Mepee ibe ngwaahịa ma nwaa ọzọ." },
+  "yo-NG": { direct: "Elevoni Direct", marketplace: "Ọjà ọjà", supplier: "Olùpèsè", location: "A kò sọ ibi tí ó wà", stock: "A kò tíì jẹ́rìí iye ọjà", sufficient: "Iye tí a kọ sílẹ̀ tó iye tí a béèrè; a kò tíì jẹ́rìí ọjà tó wà nísinsìnyí", partial: "Iye tí a kọ sílẹ̀ kò tó iye tí a béèrè", view: "Wo ọjà", add: "Fi kún àṣẹ rírà", added: "A ti fi kún àṣẹ rírà", found: "Àwọn ọjà tí a rí", original: "Orúkọ inú àkójọ", from: "Láti", available: "A ṣe àkójọ rẹ̀ pé ó wà", preorder: "Pàṣẹ ṣáájú", seasonal: "Ọjà àsìkò", out: "Ọjà kò sí", directAvailability: "Jẹ́rìí pé ọjà wà pẹ̀lú Elevoni", marketplaceAvailability: "A ó jẹ́rìí pé ọjà wà kí a tó sanwó", addError: "A kò lè fi ọjà yìí kún àṣẹ. Ṣí ojú-ìwé ọjà kí o sì tún gbìyànjú." },
+};
+
+function ListingCard({ listing, language }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const navigate = useNavigate();
+  const { fish_list, cartItems, setCartQuantity } = useContext(StoreContext);
   const imageSrc = !listing.image ? "" : /^https?:\/\//i.test(listing.image)
     ? listing.image
     : listing.image.startsWith("/") ? `${API}${listing.image}` : `${API}/images/${listing.image}`;
   const isDirect = listing.source === "direct";
-  const enquiryUrl = isDirect
-    ? `https://wa.me/${ELEVONI_MARKETPLACE_ENQUIRY_PHONE}?text=${encodeURIComponent(`Hello Elevoni Farms, I would like to enquire about ${listing.name}. Please confirm current availability and delivery arrangements.`)}`
-    : marketplaceEnquiryUrl({ name: listing.name, vendorId: { businessName: listing.vendorName } });
+  const copy = ASSISTANT_CARD_COPY[language] || ASSISTANT_CARD_COPY["en-NG"];
+  const addToOrder = async () => {
+    setActionError("");
+    const requestedQuantity = Number(listing.requestedQuantity);
+    const quantity = isDirect ? (Number.isSafeInteger(requestedQuantity) && requestedQuantity > 0 ? requestedQuantity : 1) : (requestedQuantity > 0 ? requestedQuantity : 1);
+    if (isDirect) {
+      const fish = fish_list.find((item) => String(item._id) === String(listing.id));
+      if (!fish) { setActionError(copy.addError); return; }
+      const result = await setCartQuantity(String(listing.id), Number(cartItems?.[listing.id] || 0) + quantity);
+      if (result !== true) { setActionError(copy.addError); return; }
+    } else {
+      addMarketplaceCartProduct({
+        _id: listing.id, name: listing.name, price: Number(listing.price || 0),
+        unitOfMeasure: listing.unit || "unit", images: listing.image ? [listing.image] : [],
+        category: listing.category || "", subcategory: listing.subcategory || "",
+        description: listing.description || "", vendorId: { businessName: listing.vendorName || "" },
+      }, quantity);
+    }
+    navigate("/cart");
+  };
   return (
     <article className="elevoni-assistant-listing">
-      {imageSrc && !imageFailed ? <img src={imageSrc} alt={listing.name} loading="lazy" onError={() => setImageFailed(true)} /> : <div className="elevoni-assistant-listing-placeholder" aria-hidden="true">E</div>}
+      {imageSrc && !imageFailed ? <img src={imageSrc} alt={listing.localizedName || listing.name} loading="lazy" onError={() => setImageFailed(true)} /> : <div className="elevoni-assistant-listing-placeholder" aria-hidden="true">E</div>}
       <div className="elevoni-assistant-listing-content">
-        <strong>{listing.name}</strong>
-        <span className={`elevoni-assistant-source ${listing.source === "direct" ? "direct" : "marketplace"}`}>{listing.sourceLabel || (listing.source === "direct" ? "Elevoni Direct" : "Marketplace listing")}</span>
-        <span className="elevoni-assistant-listing-price">{listing.pricePrefix ? `${listing.pricePrefix} ` : ""}{formatNaira(listing.price)} / {listing.unit || "unit"}</span>
-        <span className="elevoni-assistant-listing-vendor">{listing.vendorName || "Approved Elevoni vendor"}</span>
-        <span className="elevoni-assistant-listing-location">{[listing.lga, listing.state].filter(Boolean).join(", ") || "Location not provided"}</span>
-        {listing.availability && <span className="elevoni-assistant-listing-location">{listing.availability}</span>}
-        {listing.matchReasons?.length > 0 && <small className="elevoni-assistant-stock-note">Matched on: {listing.matchReasons.join(", ")}</small>}
-        {listing.stockMatch === "sufficient" && <small className="elevoni-assistant-stock-note">Recorded stock meets the requested quantity</small>}
-        {listing.stockMatch === "not_confirmed" && <small className="elevoni-assistant-stock-note">Confirm current stock with the seller</small>}
+        <strong>{listing.localizedName || listing.name}</strong>
+        {listing.localizedName && listing.localizedName !== listing.name && <small className="elevoni-assistant-original-name">{copy.original}: {listing.name}</small>}
+        <span className={`elevoni-assistant-source ${isDirect ? "direct" : "marketplace"}`}>{isDirect ? copy.direct : copy.marketplace}</span>
+        <span className="elevoni-assistant-listing-price">{listing.pricePrefix ? `${copy.from} ` : ""}{formatNaira(listing.price)} / {listing.unit || "unit"}</span>
+        <span className="elevoni-assistant-listing-vendor">{copy.supplier}: {listing.vendorName || (isDirect ? copy.direct : "Elevoni marketplace")}</span>
+        <span className="elevoni-assistant-listing-location">{[listing.lga, listing.state].filter(Boolean).join(", ") || copy.location}</span>
+        {listing.availability && <span className="elevoni-assistant-listing-location">{(isDirect ? copy.directAvailability : listing.availability === "Pre-order" ? copy.preorder : listing.availability === "Seasonal" ? copy.seasonal : listing.availability === "Out of stock" ? copy.out : /available/i.test(listing.availability) ? copy.available : copy.marketplaceAvailability)}</span>}
+        {listing.stockMatch === "sufficient" && <small className="elevoni-assistant-stock-note">{copy.sufficient}</small>}
+        {listing.stockMatch === "not_confirmed" && <small className="elevoni-assistant-stock-note">{copy.stock}</small>}
+        {listing.stockMatch === "insufficient" && <small className="elevoni-assistant-stock-note">{copy.partial}</small>}
+        {actionError && <small className="elevoni-assistant-stock-note" role="status">{actionError}</small>}
         <div className="elevoni-assistant-listing-actions">
-          <Link to={`/product/${listing.id}`}>{isDirect ? "View product" : "View listing"} <FaArrowRight aria-hidden="true" /></Link>
-          <a href={enquiryUrl} target="_blank" rel="noreferrer">{isDirect ? "Enquire with Elevoni" : "Enquire with seller"}</a>
+          <Link to={`/product/${listing.id}${isDirect ? "?source=direct-catalogue" : ""}`}>{copy.view} <FaArrowRight aria-hidden="true" /></Link>
+          <button type="button" onClick={addToOrder}>{copy.add}</button>
         </div>
       </div>
     </article>
@@ -80,16 +110,12 @@ export default function ElevoniAssistant() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("");
-  const [speakingId, setSpeakingId] = useState(null);
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const chunksRef = useRef([]);
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
   const conversationEndRef = useRef(null);
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef("");
-  const voiceRequestRef = useRef(null);
   const languageInfo = LANGUAGES.find((item) => item.code === language) || LANGUAGES[0];
 
   useEffect(() => { localStorage.setItem("elevoni-assistant-customer-language", language); }, [language]);
@@ -106,10 +132,6 @@ export default function ElevoniAssistant() {
         recorderRef.current.stop();
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      audioRef.current?.pause();
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      voiceRequestRef.current?.abort();
     };
   }, []);
 
@@ -120,104 +142,6 @@ export default function ElevoniAssistant() {
       if (token) headers.token = token;
     } catch { /* public storefront requests can remain anonymous */ }
     return headers;
-  };
-
-  const stopVoicePlayback = () => {
-    voiceRequestRef.current?.abort();
-    voiceRequestRef.current = null;
-    audioRef.current?.pause();
-    audioRef.current = null;
-    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-    audioUrlRef.current = "";
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingId(null);
-  };
-
-  const speakWithDevice = async (text, id, signal) => {
-    if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") {
-      setSpeakingId(null);
-      setNotice("Voice playback is not available on this device. You can still read the answer.");
-      return;
-    }
-    let voices = window.speechSynthesis.getVoices();
-    if (!voices.length) {
-      voices = await new Promise((resolve) => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timeout);
-          window.speechSynthesis.removeEventListener?.("voiceschanged", finish);
-          resolve(window.speechSynthesis.getVoices());
-        };
-        const timeout = window.setTimeout(finish, 1200);
-        window.speechSynthesis.addEventListener?.("voiceschanged", finish, { once: true });
-      });
-    }
-    if (!mountedRef.current || signal?.aborted) return;
-    const languagePrefix = language === "pcm-NG" ? "pcm" : language.slice(0, 2);
-    const voice = voices.find((item) => item.lang?.toLowerCase() === language.toLowerCase()
-      || item.lang?.toLowerCase().startsWith(`${languagePrefix.toLowerCase()}-`)
-      || item.lang?.toLowerCase() === languagePrefix.toLowerCase());
-    if (!voice) {
-      setSpeakingId(null);
-      setNotice(`No matching ${languageInfo.label} voice is available on this device, and the cloud voice could not generate audio. The response is still available as text.`);
-      return;
-    }
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.lang = voice.lang;
-    utterance.voice = voice;
-    utterance.rate = 0.96;
-    utterance.onend = () => { if (mountedRef.current) setSpeakingId(null); };
-    utterance.onerror = () => { if (mountedRef.current) { setSpeakingId(null); setNotice("Your device could not play this voice message. Please try again or read the text."); } };
-    setSpeakingId(id);
-    setNotice(`Playing with your device's ${languageInfo.label} voice.`);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const speak = async (text, id) => {
-    if (speakingId === id) { stopVoicePlayback(); return; }
-    stopVoicePlayback();
-    setSpeakingId(id);
-    const controller = new AbortController();
-    voiceRequestRef.current = controller;
-    try {
-      const response = await axios.post(`${API}/api/assistant/customer/speech`, { text, language }, {
-        responseType: "blob", timeout: ASSISTANT_CLIENT_TIMEOUT_MS, signal: controller.signal, headers: authHeaders(),
-      });
-      const contentType = response.headers?.["content-type"] || response.data?.type || "";
-      if (!contentType.toLowerCase().includes("audio/") || !response.data?.size) throw new Error("Server speech is not available.");
-      const url = URL.createObjectURL(response.data);
-      audioUrlRef.current = url;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => {
-        if (mountedRef.current) setSpeakingId(null);
-        if (audioUrlRef.current === url) { URL.revokeObjectURL(url); audioUrlRef.current = ""; }
-        if (audioRef.current === audio) audioRef.current = null;
-      };
-      audio.onerror = () => {
-        if (mountedRef.current) { setSpeakingId(null); setNotice("The voice message could not be played. Try again or read the answer."); }
-        if (audioUrlRef.current === url) { URL.revokeObjectURL(url); audioUrlRef.current = ""; }
-        if (audioRef.current === audio) audioRef.current = null;
-      };
-      await audio.play();
-      setNotice(response.headers?.["x-elevoni-voice-note"] || "Playing Elevoni Assistant's cloud voice message.");
-      return;
-    } catch (error) {
-      if (error?.code === "ERR_CANCELED" || error?.name === "AbortError" || controller.signal.aborted) return;
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = "";
-      audioRef.current = null;
-      if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined") {
-        await speakWithDevice(text, id, controller.signal);
-      } else {
-        setSpeakingId(null);
-        setNotice(`Cloud voice could not generate ${languageInfo.label} audio, and this browser does not support spoken playback. The text response is still available.`);
-      }
-    } finally {
-      if (voiceRequestRef.current === controller) voiceRequestRef.current = null;
-    }
   };
 
   const send = async (value = input) => {
@@ -245,8 +169,9 @@ export default function ElevoniAssistant() {
         if (synced === false || synced === "forbidden") cartSyncFailed = true;
       }
       if (!mountedRef.current) return;
+      if (LANGUAGES.some((item) => item.code === result.language) && result.language !== language) setLanguage(result.language);
       if (cartSyncFailed) setNotice("Your cart was updated on this device, but account synchronisation needs attention. Please check your cart before checkout.");
-      setMessages((current) => [...current, { id: `a-${Date.now()}`, role: "assistant", text: result.reply, listings: Array.isArray(result.listings) ? result.listings : [], navigation: result.navigation || null }]);
+      setMessages((current) => [...current, { id: `a-${Date.now()}`, role: "assistant", text: result.reply, language: result.language || language, listings: Array.isArray(result.listings) ? result.listings : [], navigation: result.navigation || null }]);
     } catch (error) {
       if (!mountedRef.current || error?.code === "ERR_CANCELED" || error?.name === "AbortError") return;
       const message = getErrorMessage(error, language);
@@ -273,11 +198,14 @@ export default function ElevoniAssistant() {
       const response = await axios.post(`${API}/api/assistant/customer/transcribe`, form, { timeout: ASSISTANT_TRANSCRIPTION_TIMEOUT_MS, signal: controller.signal, headers: authHeaders() });
       const transcript = response.data?.data?.text;
       if (!response.data?.success || typeof transcript !== "string" || !transcript.trim()) throw new Error("No clear words were detected. Try again or type your request.");
+      const spokenLanguage = response.data?.data?.assistantLanguage;
+      if (LANGUAGES.some((item) => item.code === spokenLanguage) && spokenLanguage !== language) setLanguage(spokenLanguage);
       setInput(transcript.trim());
-      setNotice(response.data?.data?.notice || "Your words have been written below. Check them, then tap Send.");
+      const readyMessages = { "en-NG": "Your words are written below. Review them, then tap Send.", "pcm-NG": "I don write wetin you talk below. Check am, then tap Send.", "ha-NG": "An rubuta abin da ka faɗa a ƙasa. Duba shi, sannan ka aika.", "ig-NG": "Edela ihe ị kwuru n’okpuru. Lelee ya, wee zipụ.", "yo-NG": "A ti kọ ohun tí o sọ sílẹ̀. Ṣàyẹ̀wò rẹ̀, kí o sì fi ránṣẹ́." };
+      setNotice(response.data?.data?.notice || readyMessages[spokenLanguage] || readyMessages[language]);
     } catch (error) {
       if (error?.code !== "ERR_CANCELED" && error?.name !== "AbortError" && mountedRef.current) {
-        setNotice(error.response?.data?.message || error.message || "Elevoni Assistant could not understand that recording. Please try again.");
+        setNotice(LANGUAGE_ERROR_MESSAGES[language] || LANGUAGE_ERROR_MESSAGES["en-NG"]);
       }
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
@@ -330,8 +258,7 @@ export default function ElevoniAssistant() {
 
   const resetChat = () => {
     requestRef.current?.abort();
-    stopVoicePlayback();
-    setMessages([]); setInput(""); setNotice(""); setBusy(false); setSpeakingId(null);
+    setMessages([]); setInput(""); setNotice(""); setBusy(false);
   };
 
   return (
@@ -349,8 +276,7 @@ export default function ElevoniAssistant() {
           <span>Language</span>
           <select value={language} disabled={busy || listening} onChange={(event) => {
             const nextLanguage = event.target.value;
-            stopVoicePlayback();
-            setLanguage(nextLanguage);
+                    setLanguage(nextLanguage);
             setMessages([]);
             setInput("");
             setNotice(nextLanguage === "pcm-NG" ? "Nigerian Pidgin selected. A new conversation will use this language." : `Language changed to ${LANGUAGES.find((item) => item.code === nextLanguage)?.label || "the selected language"}. A new conversation has started.`);
@@ -376,9 +302,8 @@ export default function ElevoniAssistant() {
                 <div className="elevoni-assistant-message-body">
                   <strong>{message.role === "assistant" ? "Elevoni Assistant" : "You"}</strong>
                   <p>{message.text}</p>
-                  {message.role === "assistant" && !message.error && <button type="button" className={`elevoni-assistant-play ${speakingId === message.id ? "playing" : ""}`} onClick={() => speak(message.text, message.id)}><FaVolumeUp aria-hidden="true" /> {speakingId === message.id ? "Stop voice message" : "Play voice message"}</button>}
                   {message.navigation?.path && <button type="button" className="elevoni-assistant-navigation" onClick={() => navigate(message.navigation.path)}>{message.navigation.label} <FaArrowRight aria-hidden="true" /></button>}
-                  {message.listings?.length > 0 && <div className="elevoni-assistant-listings"><h3>Listings found</h3>{message.listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>}
+                  {message.listings?.length > 0 && <div className="elevoni-assistant-listings"><h3>{(ASSISTANT_CARD_COPY[message.language || language] || ASSISTANT_CARD_COPY["en-NG"]).found}</h3>{message.listings.map((listing) => <ListingCard key={listing.id} listing={listing} language={message.language || language} />)}</div>}
                 </div>
               </article>
             ))}
@@ -401,7 +326,7 @@ export default function ElevoniAssistant() {
           </div>
         </form>
         <p className="elevoni-assistant-disclaimer">Check availability, final price and delivery with the seller before paying.</p>
-        <p className="elevoni-assistant-attribution">AI by <strong>OpenAI</strong> <span aria-hidden="true">·</span> Voice by <strong>ElevenLabs</strong></p>
+        <p className="elevoni-assistant-attribution">AI by <strong>OpenAI</strong></p>
       </section>
       <section className="elevoni-assistant-request-section"><BuyerRequirementForm url={API} /></section>
     </main>

@@ -3,7 +3,7 @@ import { normalizeLgaName, normalizeStateName } from "./nAtlasCustomerMatching.j
 import Product from "../models/Product.js";
 import fishModel from "../models/fishModel.js";
 import vendorProfileModel from "../models/vendorProfileModel.js";
-import { matchProductsAcrossLanguages } from "./nAtlasCustomer.js";
+import { matchProductsAcrossLanguages, localizeListingNames } from "./nAtlasCustomer.js";
 
 const text = (value, max = 160) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const number = value => value === "" || value === null || value === undefined ? null : Number(value);
@@ -73,7 +73,7 @@ const serialize = (p, source, requirement) => {
   const location=source==="direct"?{state:p.originLocation?.state||"",lga:p.originLocation?.lga||""}:locationOf(p);
   const vendorName=source==="direct"||!p.vendorId?"Elevoni Farms":vendor.businessName||"Approved Marketplace supplier";
   const score=scoreBuyerRequirement(requirement,{...p,unitOfMeasure:p.unitOfMeasure||p.unit,price:p.price},source==="direct"?{}:vendor);
-  return { id:String(p._id), name:p.name, description:p.description||"", category:p.category||"", subcategory:p.subcategory||"", price:Number(p.price)||0,
+  return { id:String(p._id), name:p.name, description:p.description||"", category:p.category||"", subcategory:p.subcategory||"", price:Number(p.price)||0, requestedQuantity:Number(requirement.quantity)>0?Number(requirement.quantity):1,
     unit:p.unitOfMeasure||p.unit||"", stockQuantity:p.stockQuantity===null||p.stockQuantity===undefined?null:Number(p.stockQuantity), state:location.state,lga:location.lga,
     sellerName:vendorName,sellerType:source==="direct"||!p.vendorId?"elevoni_direct":"marketplace_vendor", source,
     image:Array.isArray(p.images)?p.images[0]||"":p.image||"", matchScore:score.score, stockStatus:score.stockStatus,
@@ -106,5 +106,6 @@ export async function retrieveBuyerRequirementMatches(requirement,{language=requ
   const directLexical=direct.filter(item=>terms.some(term=>`${item.name||""} ${item.description||""} ${item.category||""}`.toLowerCase().includes(term)));
   const directResults=mergeById([...directLexical,...directMatches]);
   const rows=[...marketplaceResults.map(p=>serialize(p,"marketplace",requirement)),...directResults.map(p=>serialize({...p,unitOfMeasure:"kg",stockQuantity:null,originLocation:{state:"",lga:""}},"direct",requirement))];
-  return rows.sort((a,b)=>b.matchScore-a.matchScore).slice(0,12);
+  const ranked=rows.sort((a,b)=>b.matchScore-a.matchScore).slice(0,12);
+  return localizeListingNames(ranked, language, abortSignal, timer);
 }

@@ -7,12 +7,4 @@ export const LANGUAGES = [
   { code: "yo-NG", label: "Yorùbá", greeting: "Ẹ káàbọ̀. Kí ni o fẹ́ ṣe lónìí?", placeholder: "Bá N‑ATLAS sọ̀rọ̀ nípa oko rẹ…" },
 ];
 
-// Mapping to TTS language codes used by the backend service (if enabled)
-export const LANGUAGE_TTS_CODES = {
-  "en-NG": "en",
-  "ha-NG": "ha",
-  "ig-NG": "ig",
-  "yo-NG": "yo",
-};
-
 export const SUPPORTED_LANGUAGES = LANGUAGES.map(l => l.code);

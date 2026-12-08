@@ -1,4 +1,4 @@
-const CACHE_NAME = "elevoni-app-shell-v7";
+const CACHE_NAME = "elevoni-app-shell-v8";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

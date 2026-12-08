@@ -140,3 +140,12 @@
 .logout-btn { border-color:#dfe4da; color:#40483a; }
 .logout-btn:hover { background:#f5f7f1; border-color:#cbd5c1; color:#191c17; }
 @media(max-width:480px) { .navbar-brand-caption { display:none; } }
+
+@media (max-width: 750px) {
+  .admin-account { gap: 8px; }
+  .admin-push-toggle, .admin-install-toggle { padding: 7px 10px; font-size: 12px; }
+}
+@media (max-width: 480px) {
+  .admin-account { gap: 6px; }
+  .admin-push-toggle, .admin-install-toggle { padding: 6px 8px; font-size: 11px; }
+}

@@ -49,6 +49,17 @@ test("OpenAI transcription sends the selected language hint and returns reviewab
   assert.equal(result.text, "Ina son kaji");
   assert.equal(result.provider, "openai");
   assert.equal(result.selectedLanguage, "ha-NG");
+  assert.equal(result.assistantLanguage, "ha-NG");
+});
+
+test("transcription can switch the assistant language when the spoken language differs from the selected language", async () => {
+  const result = await transcribeOpenAI({
+    audio: Buffer.from("test-audio"), language: "en-NG",
+    env: { OPENAI_API_KEY: "test-secret" },
+    fetchImpl: async () => new Response(JSON.stringify({ text: "Ina neman shinkafa", languages: [{ code: "ha" }] }), { status: 200, headers: { "content-type": "application/json" } }),
+  });
+  assert.equal(result.selectedLanguage, "en-NG");
+  assert.equal(result.assistantLanguage, "ha-NG");
 });
 
 test("Nigerian Pidgin transcription is explicitly prompted and uses the English language hint", async () => {
@@ -64,6 +75,7 @@ test("Nigerian Pidgin transcription is explicitly prompted and uses the English 
   assert.equal(form.get("languages[]"), "en");
   assert.match(form.get("prompt"), /Nigerian Pidgin/);
   assert.equal(result.notice !== null, true);
+  assert.equal(result.assistantLanguage, "pcm-NG");
 });
 
 test("OpenAI rate-limit errors are mapped to a clear retryable error", async () => {

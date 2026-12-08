@@ -49,7 +49,7 @@ const PrivacyPolicy = () => (
     <p>We disclose only information reasonably needed to operate the feature or meet a legal requirement. Depending on the feature and deployment configuration, providers may include:</p>
     <ul>
       <li><strong>Hosting and infrastructure:</strong> Vercel and MongoDB hosting providers.</li>
-      <li><strong>AI and voice:</strong> OpenAI for assistant responses and configured speech transcription; ElevenLabs for speech generation; and a Dynamic ASR service hosted through Modal if that provider is enabled.</li>
+      <li><strong>AI and voice:</strong> OpenAI for assistant responses and speech transcription, or the Dynamic ASR service hosted through Modal if that provider is enabled. Elevoni Assistant provides text responses and does not generate spoken replies.</li>
       <li><strong>Payments:</strong> Paystack for payment processing and transaction verification.</li>
       <li><strong>Images and media:</strong> Cloudinary for media storage and delivery.</li>
       <li><strong>Authentication and analytics:</strong> Google for Google sign-in and Google Analytics only after optional analytics consent.</li>

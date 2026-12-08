@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import axios from "axios";
-import { FaMicrophone, FaStop, FaVolumeUp, FaPaperPlane, FaArrowRight } from "react-icons/fa";
+import { FaMicrophone, FaStop, FaPaperPlane, FaArrowRight } from "react-icons/fa";
 import { resolveApiBaseUrl } from "../../utils/apiBase";
-import { formatNaira, marketplaceEnquiryUrl } from "../../utils/marketplace";
+import { formatNaira } from "../../utils/marketplace";
+import { addMarketplaceCartProduct } from "../../utils/marketplaceCart.js";
+import { StoreContext } from "../../context/StoreContext";
 import { NATLAS_CLIENT_TIMEOUT_MS } from "../../../../shared/natlasConfig.mjs";
 import { requestMicrophoneStream, MICROPHONE_PERMISSION_HELP } from "../../utils/microphone.js";
 import "./Tinka.css";
@@ -54,24 +56,36 @@ function getErrorMessage(error) {
 
 function ListingCard({ listing }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const navigate = useNavigate();
+  const { fish_list, cartItems, setCartQuantity } = useContext(StoreContext);
   const imageSrc = !listing.image ? "" : /^https?:\/\//i.test(listing.image)
     ? listing.image
     : listing.image.startsWith("/") ? `${API}${listing.image}` : `${API}/images/${listing.image}`;
+  const isDirect = listing.source === "direct";
+  const addToOrder = async () => {
+    const requested = Number(listing.requestedQuantity);
+    const quantity = isDirect ? (Number.isSafeInteger(requested) && requested > 0 ? requested : 1) : (requested > 0 ? requested : 1);
+    if (isDirect) {
+      const fish = fish_list.find((item) => String(item._id) === String(listing.id));
+      if (!fish) return;
+      const saved = await setCartQuantity(String(listing.id), Number(cartItems?.[listing.id] || 0) + quantity);
+      if (saved !== true) return;
+    } else {
+      addMarketplaceCartProduct({ _id: listing.id, name: listing.name, price: Number(listing.price || 0), unitOfMeasure: listing.unit || "unit", images: listing.image ? [listing.image] : [], category: listing.category || "", subcategory: listing.subcategory || "", description: listing.description || "", vendorId: { businessName: listing.vendorName || "" } }, quantity);
+    }
+    navigate("/cart");
+  };
   return (
     <article className="tinka-listing">
       {imageSrc && !imageFailed ? <img src={imageSrc} alt={listing.name} loading="lazy" onError={() => setImageFailed(true)} /> : <div className="tinka-listing-placeholder" aria-hidden="true">E</div>}
       <div className="tinka-listing-content">
         <strong>{listing.name}</strong>
-        <span className="tinka-listing-price">{listing.pricePrefix ? `${listing.pricePrefix} ` : ""}{formatNaira(listing.price)} / {listing.unit || "unit"}</span>
+        <span className="tinka-listing-price">{listing.pricePrefix ? "From " : ""}{formatNaira(listing.price)} / {listing.unit || "unit"}</span>
         <span className="tinka-listing-vendor">{listing.vendorName || "Approved Elevoni vendor"}</span>
         <span className="tinka-listing-location">{[listing.lga, listing.state].filter(Boolean).join(", ") || "Location not provided"}</span>
-        {listing.availability && <span className="tinka-listing-location">{listing.availability}</span>}
-        {listing.matchReasons?.length > 0 && <small className="tinka-stock-note">Matched on: {listing.matchReasons.join(", ")}</small>}
-        {listing.stockMatch === "sufficient" && <small className="tinka-stock-note">Recorded stock meets the requested quantity</small>}
-        {listing.stockMatch === "not_confirmed" && <small className="tinka-stock-note">Confirm current stock with the seller</small>}
         <div className="tinka-listing-actions">
-          <Link to={`/product/${listing.id}`}>View listing <FaArrowRight aria-hidden="true" /></Link>
-          <a href={marketplaceEnquiryUrl({ name: listing.name, vendorId: { businessName: listing.vendorName } })} target="_blank" rel="noreferrer">Enquire</a>
+          <Link to={`/product/${listing.id}${isDirect ? "?source=direct-catalogue" : ""}`}>View product <FaArrowRight aria-hidden="true" /></Link>
+          <button type="button" onClick={addToOrder}>Add to order</button>
         </div>
       </div>
     </article>
@@ -89,7 +103,6 @@ export default function Tinka() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("");
-  const [speakingId, setSpeakingId] = useState(null);
   const visitorIdRef = useRef(getOrCreateVisitorId());
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
@@ -97,9 +110,6 @@ export default function Tinka() {
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
   const conversationEndRef = useRef(null);
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef("");
-  const voiceRequestRef = useRef(null);
   const languageInfo = LANGUAGES.find((item) => item.code === language) || LANGUAGES[0];
 
   useEffect(() => { localStorage.setItem("tinka-customer-language", language); }, [language]);
@@ -116,10 +126,6 @@ export default function Tinka() {
         recorderRef.current.stop();
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      audioRef.current?.pause();
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      voiceRequestRef.current?.abort();
     };
   }, []);
 
@@ -130,126 +136,6 @@ export default function Tinka() {
       if (token) headers.token = token;
     } catch { /* anonymous browser identity remains available */ }
     return headers;
-  };
-
-  const stopVoicePlayback = () => {
-    voiceRequestRef.current?.abort();
-    voiceRequestRef.current = null;
-    audioRef.current?.pause();
-    audioRef.current = null;
-    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-    audioUrlRef.current = "";
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingId(null);
-  };
-
-  const speakWithDevice = async (text, id, signal) => {
-    if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") {
-      setSpeakingId(null);
-      setNotice("Voice playback is not available on this device. You can still read the answer.");
-      return;
-    }
-    let voices = window.speechSynthesis.getVoices();
-    if (!voices.length) {
-      voices = await new Promise((resolve) => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timeout);
-          window.speechSynthesis.removeEventListener?.("voiceschanged", finish);
-          resolve(window.speechSynthesis.getVoices());
-        };
-        const timeout = window.setTimeout(finish, 1200);
-        window.speechSynthesis.addEventListener?.("voiceschanged", finish, { once: true });
-      });
-    }
-    if (!mountedRef.current || signal?.aborted) return;
-    const languagePrefix = language === "pcm-NG" ? "en" : language.slice(0, 2);
-    const voice = voices.find((item) => item.lang?.toLowerCase().startsWith(languagePrefix));
-    const fallback = voices.find((item) => item.default) || voices[0];
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.lang = language === "pcm-NG" ? "en-NG" : language;
-    utterance.voice = voice || fallback || null;
-    utterance.rate = 0.96;
-    utterance.onend = () => { if (mountedRef.current) setSpeakingId(null); };
-    utterance.onerror = () => { if (mountedRef.current) { setSpeakingId(null); setNotice("Your device could not play this voice message. Please try again or read the text."); } };
-    setSpeakingId(id);
-    if (!voice && fallback) setNotice(`This device has no dedicated ${languageInfo.label} voice. Its default voice will be used, so pronunciation may vary.`);
-    else setNotice(voice ? `Playing with your device's ${languageInfo.label} voice.` : "No speech voice is installed on this device.");
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const speak = async (text, id) => {
-    if (speakingId === id) { stopVoicePlayback(); return; }
-    stopVoicePlayback();
-    setSpeakingId(id);
-    const controller = new AbortController();
-    voiceRequestRef.current = controller;
-    try {
-      const response = await axios.post(`${API}/api/n-atlas/customer/speech`, { text, language }, {
-        responseType: "blob", timeout: NATLAS_CLIENT_TIMEOUT_MS, signal: controller.signal, headers: visitorHeaders(),
-      });
-      const contentType = response.headers?.["content-type"] || response.data?.type || "";
-      if (!contentType.toLowerCase().includes("audio/") || !response.data?.size) throw new Error("Server speech is not available.");
-      const url = URL.createObjectURL(response.data);
-      audioUrlRef.current = url;
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => {
-        if (mountedRef.current) setSpeakingId(null);
-        if (audioUrlRef.current === url) { URL.revokeObjectURL(url); audioUrlRef.current = ""; }
-        if (audioRef.current === audio) audioRef.current = null;
-      };
-      audio.onerror = () => {
-        if (mountedRef.current) { setSpeakingId(null); setNotice("The voice message could not be played. Try again or read the answer."); }
-        if (audioUrlRef.current === url) { URL.revokeObjectURL(url); audioUrlRef.current = ""; }
-        if (audioRef.current === audio) audioRef.current = null;
-      };
-      await audio.play();
-      setNotice(response.headers?.["x-elevoni-voice-note"] || "Playing TINKA's cloud voice message.");
-      return;
-    } catch (error) {
-      if (error?.code === "ERR_CANCELED" || error?.name === "AbortError" || controller.signal.aborted) return;
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = "";
-      audioRef.current = null;
-      if (import.meta.env.VITE_ALLOW_DEVICE_TTS_FALLBACK === "true") {
-        await speakWithDevice(text, id, controller.signal);
-      } else {
-        setSpeakingId(null);
-        setNotice(error?.response?.data?.message || "Cloud voice is unavailable for this language right now. You can still read the response.");
-      }
-    } finally {
-      if (voiceRequestRef.current === controller) voiceRequestRef.current = null;
-    }
-  };
-
-  const send = async (value = input) => {
-    const text = value.trim();
-    if (!text || busy) return;
-    const history = messages.slice(-8).map(({ role, text: body }) => ({ role, text: body.slice(0, 700) }));
-    setMessages((current) => [...current, { id: `u-${Date.now()}`, role: "user", text }]);
-    setInput("");
-    setNotice("");
-    setBusy(true);
-    const controller = new AbortController();
-    requestRef.current = controller;
-    try {
-      const response = await axios.post(`${API}/api/n-atlas/customer/chat`, { message: text, language, history }, { signal: controller.signal, timeout: NATLAS_CLIENT_TIMEOUT_MS, headers: visitorHeaders() });
-      const result = response.data?.data;
-      if (response.data?.success !== true || !result?.reply) throw new Error("Unexpected response from TINKA.");
-      if (!mountedRef.current) return;
-      setMessages((current) => [...current, { id: `a-${Date.now()}`, role: "assistant", text: result.reply, listings: Array.isArray(result.listings) ? result.listings : [], navigation: result.navigation || null }]);
-    } catch (error) {
-      if (!mountedRef.current || error?.code === "ERR_CANCELED" || error?.name === "AbortError") return;
-      const message = getErrorMessage(error);
-      setNotice(message);
-      setMessages((current) => [...current, { id: `e-${Date.now()}`, role: "assistant", text: message, error: true, listings: [] }]);
-    } finally {
-      if (requestRef.current === controller) requestRef.current = null;
-      if (mountedRef.current) setBusy(false);
-    }
   };
 
   const transcribe = async (blob, mimeType) => {
@@ -324,8 +210,7 @@ export default function Tinka() {
 
   const resetChat = () => {
     requestRef.current?.abort();
-    stopVoicePlayback();
-    setMessages([]); setInput(""); setNotice(""); setBusy(false); setSpeakingId(null);
+    setMessages([]); setInput(""); setNotice(""); setBusy(false);
   };
 
   return (
@@ -337,7 +222,7 @@ export default function Tinka() {
       <header className="tinka-header">
         <Link to="/" className="tinka-brand"><span className="tinka-brand-mark">T</span><span><strong>TINKA</strong><small>By Elevoni</small></span></Link>
         <Link to="/marketplace" className="tinka-marketplace-link">Marketplace</Link>
-        <label className="tinka-language"><span>Choose language</span><select value={language} disabled={busy || listening} onChange={(event) => { const nextLanguage = event.target.value; setLanguage(nextLanguage); setNotice(nextLanguage === "ig-NG" ? "Igbo voice input is supported through cloud transcription, but an Igbo cloud speaking voice is not configured yet. You can read TINKA’s response." : nextLanguage === "pcm-NG" ? "Pidgin voice input uses Nigerian English recognition. Please review the transcript; spoken output is an English-voice approximation." : "Language selected. Voice input is processed in the cloud; cloud voice playback depends on the configured language voice."); }} aria-label="Choose TINKA language">{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
+        <label className="tinka-language"><span>Choose language</span><select value={language} disabled={busy || listening} onChange={(event) => { const nextLanguage = event.target.value; setLanguage(nextLanguage); setNotice(nextLanguage === "pcm-NG" ? "Pidgin voice input uses English-based speech recognition. Please review the transcript before sending." : "Language selected. Voice input is transcribed; assistant responses are text."); }} aria-label="Choose TINKA language">{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
       </header>
 
       <section className="tinka-content" aria-label="TINKA customer assistant">
@@ -358,7 +243,6 @@ export default function Tinka() {
                 <div className="tinka-message-body">
                   <strong>{message.role === "assistant" ? "TINKA" : "You"}</strong>
                   <p>{message.text}</p>
-                  {message.role === "assistant" && !message.error && <button type="button" className={`tinka-play ${speakingId === message.id ? "playing" : ""}`} onClick={() => speak(message.text, message.id)}><FaVolumeUp aria-hidden="true" /> {speakingId === message.id ? "Stop voice message" : "Play voice message"}</button>}
                   {message.navigation?.path && <button type="button" className="tinka-navigation" onClick={() => navigate(message.navigation.path)}>{message.navigation.label} <FaArrowRight aria-hidden="true" /></button>}
                   {message.listings?.length > 0 && <div className="tinka-listings"><h3>Listings found</h3>{message.listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>}
                 </div>
@@ -382,10 +266,10 @@ export default function Tinka() {
             </div>
           </div>
         </form>
-        <p className="tinka-disclaimer">TINKA helps you discover listings. It does not confirm stock, place orders or take payments. Voice recordings are transcribed by ElevenLabs; TINKA text responses are generated by N-ATLaS. Confirm quantity, final price and delivery before paying.</p>
+        <p className="tinka-disclaimer">TINKA helps you discover listings. It does not confirm stock, place orders or take payments. Voice recordings are transcribed by the configured speech-recognition service; Elevoni Assistant responses are generated by the configured language model. Confirm quantity, final price and delivery before paying.</p>
         <p className="tinka-usage-note">To meet Awarri’s usage condition, N-ATLaS chat access is subject to a rolling 30-day user condition. If you are not signed in, a random browser ID is stored for this count; message content is not stored in the usage record.</p>
       </section>
-      <footer className="tinka-footer"><span>Designed for simple access to agricultural markets</span><span>N-ATLaS intelligence · ElevenLabs cloud voice · Elevoni</span>
+      <footer className="tinka-footer"><span>Designed for simple access to agricultural markets</span><span>N-ATLaS intelligence · Elevoni</span>
         <details className="tinka-attribution"><summary>About the technology</summary>
           <p>N-ATLaS is an initiative of the Federal Ministry of Communications, Innovation and Digital Economy, and powered by Awarri Technologies.</p>
           <p>Awarri Technologies and the Federal Government of Nigeria, developers of N-ATLaS (Hausa-ASR / Igbo-ASR / Yoruba-ASR / NigerianAccentedEnglish).</p>

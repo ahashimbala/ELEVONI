@@ -7,7 +7,6 @@ import "./NAtlas.css";
 
 const MicIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></svg>;
 const StopIcon = () => <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>;
-const VolumeIcon = () => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>;
 const SendIcon = () => <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>;
 
 const LANGUAGES = [
@@ -17,7 +16,6 @@ const LANGUAGES = [
   { code: "ig-NG", label: "Igbo", greeting: "Ndewo. Kedu ihe ị chọrọ ime taa?", placeholder: "Gwa Elevoni Assistant gbasara ugbo gị…" },
   { code: "yo-NG", label: "Yorùbá", greeting: "Ẹ káàbọ̀. Kí ni o fẹ́ ṣe lónìí?", placeholder: "Bá Elevoni Assistant sọ̀rọ̀ nípa oko rẹ…" },
 ];
-const LANGUAGE_TTS_CODES = { "en-NG": "en", "pcm-NG": "pcm", "ha-NG": "ha", "ig-NG": "ig", "yo-NG": "yo" };
 const suggestions = [
   { icon: "＋", title: "Prepare a product listing", detail: "Turn your product details into a draft" },
   { icon: "⌕", title: "Find products on Elevoni", detail: "Explore what buyers can discover" },
@@ -81,16 +79,12 @@ export default function NAtlas() {
   const [savingListing, setSavingListing] = useState(false);
   const [savingSale, setSavingSale] = useState(false);
   const [notice, setNotice] = useState("");
-  const [speakingMessage, setSpeakingMessage] = useState(null);
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const recordedChunksRef = useRef([]);
   const bottomRef = useRef(null);
   const activeRequestRef = useRef(null);
   const mountedRef = useRef(false);
-  const speechAudioRef = useRef(null);
-  const speechUrlRef = useRef("");
-  const speechRequestRef = useRef(null);
   const activeLanguage = useMemo(() => LANGUAGES.find((item) => item.code === language) || LANGUAGES[0], [language]);
 
   useEffect(() => { localStorage.setItem("natlas-language", language); }, [language]);
@@ -107,10 +101,6 @@ export default function NAtlas() {
         recorderRef.current.stop();
       }
       streamRef.current?.getTracks().forEach((track) => track.stop());
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      speechRequestRef.current?.abort();
-      speechAudioRef.current?.pause();
-      if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current);
     };
   }, []);
 
@@ -118,109 +108,6 @@ export default function NAtlas() {
     if (!activeRequestRef.current) return;
     activeRequestRef.current.abort();
     setNotice("Request cancelled. You can try again whenever you're ready.");
-  };
-
-  const speakWithDevice = async (text, messageIndex, signal) => {
-    if (!mountedRef.current) return;
-    if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance === "undefined") {
-      setNotice("Spoken playback is not supported in this browser. You can still read the response.");
-      setSpeakingMessage(null);
-      return;
-    }
-    window.speechSynthesis.cancel();
-    let voices = window.speechSynthesis.getVoices();
-    if (!voices.length) {
-      voices = await new Promise((resolve) => {
-        const timeout = window.setTimeout(() => resolve(window.speechSynthesis.getVoices()), 1200);
-        if (typeof window.speechSynthesis.addEventListener === "function") {
-          window.speechSynthesis.addEventListener("voiceschanged", () => {
-            window.clearTimeout(timeout);
-            resolve(window.speechSynthesis.getVoices());
-          }, { once: true });
-        }
-      });
-    }
-    if (!mountedRef.current || signal?.aborted) return;
-    const requestedCode = LANGUAGE_TTS_CODES[language] || language.slice(0, 2);
-    const matchingVoice = voices.find((voice) => voice.lang?.toLowerCase() === language.toLowerCase()
-      || voice.lang?.toLowerCase().startsWith(`${requestedCode.toLowerCase()}-`)
-      || voice.lang?.toLowerCase() === requestedCode.toLowerCase());
-    if (!matchingVoice) {
-      setSpeakingMessage(null);
-      setNotice(`No matching ${activeLanguage.label} voice is available on this device, and the cloud voice could not generate audio. The response is still available as text.`);
-      return;
-    }
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.lang = matchingVoice.lang;
-    utterance.voice = matchingVoice;
-    utterance.onend = () => { if (mountedRef.current) setSpeakingMessage(null); };
-    utterance.onerror = () => {
-      if (mountedRef.current) {
-        setSpeakingMessage(null);
-        setNotice("Your device could not play this response. Try another browser voice or read the text response.");
-      }
-    };
-    setSpeakingMessage(messageIndex);
-    setNotice(`Playing with your device's ${activeLanguage.label} voice.`);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const stopVoicePlayback = () => {
-    speechRequestRef.current?.abort();
-    speechRequestRef.current = null;
-    speechAudioRef.current?.pause();
-    speechAudioRef.current = null;
-    if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current);
-    speechUrlRef.current = "";
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingMessage(null);
-  };
-
-  const speak = async (text, messageIndex) => {
-    if (speakingMessage === messageIndex) {
-      stopVoicePlayback();
-      setNotice("Voice message stopped.");
-      return;
-    }
-    stopVoicePlayback();
-    setSpeakingMessage(messageIndex);
-    const controller = new AbortController();
-    speechRequestRef.current = controller;
-    try {
-      const response = await assistantApi.post("/api/assistant/vendor/speech", { text, language }, { responseType: "blob", signal: controller.signal });
-      const contentType = response.headers?.["content-type"] || response.data?.type || "";
-      if (!contentType.toLowerCase().includes("audio/") || !response.data?.size) throw new Error("Server speech is not available.");
-      const url = URL.createObjectURL(response.data);
-      speechUrlRef.current = url;
-      const audio = new Audio(url);
-      speechAudioRef.current = audio;
-      audio.onended = () => {
-        if (mountedRef.current) setSpeakingMessage(null);
-        if (speechUrlRef.current === url) { URL.revokeObjectURL(url); speechUrlRef.current = ""; }
-        if (speechAudioRef.current === audio) speechAudioRef.current = null;
-      };
-      audio.onerror = () => {
-        if (mountedRef.current) { setSpeakingMessage(null); setNotice("The voice message could not be played. Please try again or read the response."); }
-        if (speechUrlRef.current === url) { URL.revokeObjectURL(url); speechUrlRef.current = ""; }
-        if (speechAudioRef.current === audio) speechAudioRef.current = null;
-      };
-      await audio.play();
-      setNotice(response.headers?.["x-elevoni-voice-note"] || "Playing Elevoni Assistant's cloud voice message.");
-      return;
-    } catch (error) {
-      if (error?.code === "ERR_CANCELED" || error?.name === "AbortError" || controller.signal.aborted) return;
-      if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current);
-      speechUrlRef.current = "";
-      speechAudioRef.current = null;
-      if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined") {
-        await speakWithDevice(text, messageIndex, controller.signal);
-      } else {
-        setSpeakingMessage(null);
-        setNotice(`Cloud voice could not generate ${activeLanguage.label} audio, and this browser does not support spoken playback. The text response is still available.`);
-      }
-    } finally {
-      if (speechRequestRef.current === controller) speechRequestRef.current = null;
-    }
   };
 
   const transcribeRecording = async (blob, mimeType) => {
@@ -245,11 +132,13 @@ export default function NAtlas() {
       const result = response.data?.data;
       if (!response.data?.success || !result?.text) throw new Error("Elevoni Assistant did not return a transcript. Please try again.");
       if (mountedRef.current) {
+        if (LANGUAGES.some((item) => item.code === result.assistantLanguage) && result.assistantLanguage !== language) setLanguage(result.assistantLanguage);
         setInput(result.text);
-        setNotice(result.notice || "Transcription ready. Review the text, then send it to Elevoni Assistant.");
+        const readyMessages = { "en-NG": "Transcription ready. Review the text, then send it.", "pcm-NG": "I don write wetin you talk. Check am, then send.", "ha-NG": "An shirya rubutun. Duba shi, sannan ka aika.", "ig-NG": "E deela ihe ị kwuru. Lelee ya, wee zipụ.", "yo-NG": "A ti kọ ọ̀rọ̀ rẹ sílẹ̀. Ṣàyẹ̀wò rẹ, kí o sì fi ránṣẹ́." };
+        setNotice(result.notice || readyMessages[result.assistantLanguage || language] || readyMessages[language]);
       }
     } catch (error) {
-      const errorMessage = requestErrorMessage(error, "Elevoni Assistant could not transcribe that recording. You can type your message instead.");
+      const errorMessage = requestErrorMessage(error, "Elevoni Assistant could not transcribe that recording. You can type your message instead.", language);
       if (errorMessage === "cancelled") {
         if (mountedRef.current) setNotice("Transcription cancelled. You can record another message or type instead.");
       } else if (mountedRef.current) {
@@ -328,6 +217,7 @@ export default function NAtlas() {
       const result = response.data?.data;
       if (!response.data?.success || !result?.reply) throw new Error("Elevoni Assistant returned an unexpected response.");
       if (!mountedRef.current) return;
+      if (LANGUAGES.some((item) => item.code === result.language) && result.language !== language) setLanguage(result.language);
       if (result.draft) {
         setSalesDraft(null);
         setDraft((current) => ({
@@ -471,7 +361,6 @@ export default function NAtlas() {
             <label className="natlas-language">
               <span>Language</span>
               <select value={language} disabled={busy || listening} onChange={(event) => {
-                stopVoicePlayback();
                 setLanguage(event.target.value);
                 setMessages([]);
                 setInput("");
@@ -483,7 +372,7 @@ export default function NAtlas() {
               </select>
             </label>
             <button type="button" className="natlas-new-chat" onClick={() => {
-              cancelActiveRequest(); stopVoicePlayback(); setMessages([]); setDraft(null); setSalesDraft(null); setNotice("");
+              cancelActiveRequest(); setMessages([]); setDraft(null); setSalesDraft(null); setNotice("");
             }}>New chat</button>
           </div>
         </header>
@@ -499,7 +388,7 @@ export default function NAtlas() {
             </div>
           ) : (
             <div className="natlas-thread">
-              {messages.map((message, index) => <article className={`natlas-message ${message.role}`} key={`${index}-${message.role}`}><div className="natlas-avatar">{message.role === "assistant" ? "E" : "Y"}</div><div className="natlas-message-body"><span className="natlas-message-name">{message.role === "assistant" ? "Elevoni Assistant" : "You"}</span><p>{message.text}</p>{message.role === "assistant" && <button className={`natlas-speak ${speakingMessage === index ? "active" : ""}`} onClick={() => speak(message.text, index)} aria-label={speakingMessage === index ? "Stop spoken response" : "Read response aloud"}>{speakingMessage === index ? <StopIcon /> : <VolumeIcon />} <span>{speakingMessage === index ? "Stop voice" : "Play voice message"}</span></button>}</div></article>)}
+              {messages.map((message, index) => <article className={`natlas-message ${message.role}`} key={`${index}-${message.role}`}><div className="natlas-avatar">{message.role === "assistant" ? "E" : "Y"}</div><div className="natlas-message-body"><span className="natlas-message-name">{message.role === "assistant" ? "Elevoni Assistant" : "You"}</span><p>{message.text}</p></div></article>)}
               {busy && <div className="natlas-thinking"><span /><span /><span /> <small>Elevoni Assistant is preparing an answer</small></div>}
               <div ref={bottomRef} />
             </div>

@@ -4,7 +4,7 @@
 
 This update extends the current Elevoni source project with:
 
-- Customer assistant cart actions for Elevoni Direct products, while Marketplace vendor products remain enquiry-only.
+- Customer assistant cart actions for Elevoni Direct products and add-to-order cards for approved Marketplace vendor products. Marketplace orders use the separate Marketplace cart and confirm availability/delivery before payment.
 - A buyer-requirement intake form on the customer Marketplace page, with English, Nigerian Pidgin, Hausa, Igbo and Yoruba labels.
 - Buyer-demand persistence and matching against approved, available vendor listings.
 - A vendor Buyer Matches page with consent-aware buyer contact visibility.
@@ -58,11 +58,11 @@ The application language codes are:
 - `ig-NG` — Igbo
 - `yo-NG` — Yoruba
 
-The vendor assistant uses the selected language for text/voice conversations, listing drafts, sales-record collection and sales-insight responses. Structured enums, categories, units, dates and amounts are normalized to canonical backend values before saving. Farmers must review and explicitly confirm sales drafts. Saved sales remain farmer-reported and unverified unless separately verified.
+The customer and vendor assistants detect the dominant language of the current message when clear, otherwise keep the selected language. Voice input uses ASR language detection to select the response language; replies are text-only. The vendor assistant uses the effective response language for listing drafts, sales-record collection and sales-insight responses. Structured enums, categories, units, dates and amounts are normalized to canonical backend values before saving. Farmers must review and explicitly confirm sales drafts. Saved sales remain farmer-reported and unverified unless separately verified.
 
 The Buyer Requirement form and vendor insights/matches pages have localized interface labels. The existing full manual Sales Log form has not been fully translated; the language selector on that page selects the language for the conversational text/voice workflow in Elevoni Assistant. Do not describe the entire vendor portal UI as fully translated.
 
-Language quality is not yet certified as equal across the five languages. Automated tests validate structured contracts and safeguards, not native-speaker comprehension. Before production claims, run native-speaker tests for each language, including code-switching, number words, dates, product names, units, corrections and ambiguous requests.
+The assistant translates matched product names into the customer language while retaining the original catalogue name for verification. Marketplace result cards add listings to the separate Marketplace order cart rather than opening seller enquiry links. Language quality is not yet certified as equal across the five languages. Automated tests validate structured contracts and safeguards, not native-speaker comprehension. Before production claims, run native-speaker tests for each language, including code-switching, number words, dates, product names, units, corrections and ambiguous requests.
 
 ## Dynamic ASR 1B
 

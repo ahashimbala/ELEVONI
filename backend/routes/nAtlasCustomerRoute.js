@@ -1,6 +1,6 @@
 import express from "express";
 import multer from "multer";
-import { postCustomerElevoniAssistantMessage, postCustomerElevoniAssistantTranscription, postCustomerElevoniAssistantSpeech } from "../controllers/nAtlasCustomerController.js";
+import { postCustomerElevoniAssistantMessage, postCustomerElevoniAssistantTranscription } from "../controllers/nAtlasCustomerController.js";
 import { optionalAuth } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -13,7 +13,6 @@ const upload = multer({
 // Public storefront access is enabled; short-window request throttling protects the API from abuse.
 router.use(optionalAuth);
 router.post("/chat", postCustomerElevoniAssistantMessage);
-router.post("/speech", postCustomerElevoniAssistantSpeech);
 router.post("/transcribe", (req, res, next) => {
   upload.single("file")(req, res, (error) => {
     if (error instanceof multer.MulterError) {

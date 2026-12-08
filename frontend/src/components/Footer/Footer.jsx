@@ -64,7 +64,7 @@ const Footer = () => {
       <hr />
       <div className="footer-attribution" aria-label="AI and voice technology attribution">
         <span className="footer-attribution-label">Assistant technology</span>
-        <strong>AI by OpenAI · Voice by ElevenLabs</strong>
+        <strong>AI by OpenAI</strong>
       </div>
       <p className="footer-copyright">
         Copyright 2026 &copy; ELEVONI - All Rights Reserved.

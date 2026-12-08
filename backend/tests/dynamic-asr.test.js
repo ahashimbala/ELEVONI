@@ -43,6 +43,7 @@ test("Dynamic ASR posts multipart audio and returns the existing transcript cont
   assert.ok(request.options.body instanceof FormData);
   assert.equal(result.text, "sannu da zuwa");
   assert.equal(result.language, "ha-NG");
+  assert.equal(result.assistantLanguage, "ha-NG");
   assert.equal(result.provider, "dynamic-asr");
   assert.equal(result.model, "dynamic-asr-1b-real");
 });

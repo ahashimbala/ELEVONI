@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import { verifyToken } from "../middleware/auth.js";
 import requireApprovedVendorProfile from "../middleware/vendor.js";
-import { postNAtlasMessage, postNAtlasTranscription, postNAtlasSpeech } from "../controllers/nAtlasController.js";
+import { postNAtlasMessage, postNAtlasTranscription } from "../controllers/nAtlasController.js";
 
 const router = express.Router();
 const upload = multer({
@@ -17,7 +17,6 @@ const upload = multer({
 // Approved vendor accounts are authenticated and scoped to their own vendor profile.
 router.use(verifyToken, requireApprovedVendorProfile());
 router.post("/chat", postNAtlasMessage);
-router.post("/speech", postNAtlasSpeech);
 router.post("/transcribe", (req, res, next) => {
   upload.single("file")(req, res, (error) => {
     if (error instanceof multer.MulterError) {

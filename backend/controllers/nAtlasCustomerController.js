@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClientAbortContext } from "../utils/clientAbort.js";
 import { ALLOWED_LANGUAGES } from "../services/nAtlasIntelligence.js";
-import { speakElevenLabs } from "../services/elevenLabsVoice.js";
 import { transcribeAssistantAudio } from "../services/assistantTranscription.js";
 import { answerCustomerElevoniAssistant } from "../services/nAtlasCustomer.js";
 import { checkAssistantDailyQuota, consumeAssistantPrompt, sendAssistantDailyLimit } from "../services/assistantDailyLimit.js";
@@ -60,7 +59,7 @@ export async function postCustomerElevoniAssistantMessage(req, res, next) {
     if (!dailyQuota.allowed) return sendAssistantDailyLimit(res, dailyQuota);
     const result = await answerCustomerElevoniAssistant({ message, language, history, cart, abortSignal: abort.signal, requestId: res.getHeader("X-Request-ID") });
     if (abort.signal.aborted || res.destroyed) return;
-    return res.status(200).json({ success: true, data: result });
+    return res.status(200).json({ success: true, data: { ...result, language: result.language || language } });
   } catch (error) {
     return sendError(error, req, res, next, abort.signal);
   } finally { abort.cleanup(); }
@@ -92,25 +91,3 @@ export async function postCustomerElevoniAssistantTranscription(req, res, next) 
 }
 
 
-export async function postCustomerElevoniAssistantSpeech(req, res, next) {
-  requestId(res);
-  const abort = createClientAbortContext(req, res);
-  try {
-    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-    const language = typeof req.body?.language === "string" ? req.body.language : "en-NG";
-    if (!text || text.length > 800) return res.status(400).json({ success: false, message: "Speech text must contain 1–800 characters." });
-    if (!ALLOWED_LANGUAGES.has(language)) return res.status(400).json({ success: false, message: "Choose a supported language." });
-    const key = `${clientKey(req)}:tts`;
-    if (!allowRequest(key, MAX_CHAT)) return res.status(429).json({ success: false, message: "Please wait before requesting another voice message." });
-    const result = await speakElevenLabs({ text, language, abortSignal: abort.signal });
-    if (abort.signal.aborted || res.destroyed) return;
-    res.setHeader("Content-Type", result.contentType || "audio/mpeg");
-    res.setHeader("Cache-Control", "no-store");
-    if (result.voice) res.setHeader("X-Elevoni-Voice", result.voice);
-    if (result.provider) res.setHeader("X-Elevoni-Voice-Provider", result.provider);
-    if (result.note) res.setHeader("X-Elevoni-Voice-Note", result.note);
-    return res.status(200).send(result.audio);
-  } catch (error) {
-    return sendError(error, req, res, next, abort.signal);
-  } finally { abort.cleanup(); }
-}

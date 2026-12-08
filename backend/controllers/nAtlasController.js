@@ -4,7 +4,6 @@ import {
   answerNAtlas,
   ALLOWED_LANGUAGES,
 } from "../services/nAtlasIntelligence.js";
-import { speakElevenLabs } from "../services/elevenLabsVoice.js";
 import { transcribeAssistantAudio } from "../services/assistantTranscription.js";
 import { checkAssistantDailyQuota, consumeAssistantPrompt, sendAssistantDailyLimit } from "../services/assistantDailyLimit.js";
 
@@ -132,36 +131,3 @@ export async function postNAtlasTranscription(req, res, next) {
   }
 }
 
-export async function postNAtlasSpeech(req, res, next) {
-  const clientAbort = createClientAbortContext(req, res);
-  try {
-    const vendorId = req.vendor?.profileId;
-    if (!vendorId) {
-      return res.status(403).json({ success: false, message: "An approved vendor profile is required to use Elevoni Assistant." });
-    }
-    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
-    const language = typeof req.body?.language === "string" ? req.body.language : "en-NG";
-    if (!text || text.length > 800) {
-      return res.status(400).json({ success: false, message: "Speech text must contain 1–800 characters." });
-    }
-    if (!ALLOWED_LANGUAGES.has(language)) {
-      return res.status(400).json({ success: false, message: "Choose one of Elevoni Assistant's supported languages." });
-    }
-    if (!allowRequest(`${vendorId}:tts`)) {
-      return res.status(429).json({ success: false, message: "You've sent several voice requests in a short time. Please wait a minute and try again." });
-    }
-
-    const result = await speakElevenLabs({ text, language, abortSignal: clientAbort.signal });
-    if (clientAbort.signal.aborted || res.destroyed) return;
-    res.setHeader("Content-Type", result.contentType || "audio/mpeg");
-    res.setHeader("Cache-Control", "no-store");
-    if (result.voice) res.setHeader("X-Elevoni-Voice", result.voice);
-    if (result.provider) res.setHeader("X-Elevoni-Voice-Provider", result.provider);
-    if (result.note) res.setHeader("X-Elevoni-Voice-Note", result.note);
-    return res.status(200).send(result.audio);
-  } catch (error) {
-    return handleRequestError(error, res, next, clientAbort.signal);
-  } finally {
-    clientAbort.cleanup();
-  }
-}

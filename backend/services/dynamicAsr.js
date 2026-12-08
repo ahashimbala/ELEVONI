@@ -1,3 +1,5 @@
+import { resolveAssistantLanguage } from "../../shared/assistantLanguage.mjs";
+
 function providerError(message, status = 502, code = "DYNAMIC_ASR_ERROR") {
   const error = new Error(message);
   error.status = status;
@@ -73,7 +75,8 @@ export async function transcribeDynamicASR({
 
   return {
     text,
-    language,
+    language: payload.language || language,
+    assistantLanguage: resolveAssistantLanguage(payload.language, language, text),
     provider: "dynamic-asr",
     model: payload.model || "dynamic-asr-1b-real",
     selectedLanguage: language,

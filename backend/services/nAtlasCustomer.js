@@ -21,6 +21,7 @@ const customerCriteriaSchema = {
     type: "object", additionalProperties: false,
     properties: {
       intent: { type: "string", enum: ["search", "navigate", "general", "cart", "demand"] },
+      responseLanguage: { type: "string", enum: ["en-NG", "pcm-NG", "ha-NG", "ig-NG", "yo-NG", "unknown"] },
       action: { type: "string", enum: ["none", "set_quantity", "add_quantity", "subtract_quantity", "remove_item", "clear_cart", "view_cart", "checkout"] },
       productName: { type: "string" },
       category: { type: "string" },
@@ -34,7 +35,7 @@ const customerCriteriaSchema = {
       unit: { type: "string" },
       destination: { type: "string", enum: ["marketplace", "livestock", "food-crops", "aquaculture-fishery", "smoked-catfish", ""] },
     },
-    required: ["intent", "action", "productName", "category", "subcategory", "keywords", "state", "lga", "minPrice", "maxPrice", "quantity", "unit", "destination"],
+    required: ["intent", "responseLanguage", "action", "productName", "category", "subcategory", "keywords", "state", "lga", "minPrice", "maxPrice", "quantity", "unit", "destination"],
   },
 };
 
@@ -70,7 +71,7 @@ export async function matchProductsAcrossLanguages({ query, candidates, language
   }));
   try {
     const result = await createOpenAIResponse({
-      instructions: `You are Elevoni's cross-language agricultural product matcher. The buyer's query may be in Nigerian English, Nigerian Pidgin, Hausa, Igbo or Yoruba. Vendor product names/descriptions may independently be written in any of those languages, transliterated, or code-switched. Translate/interpret BOTH sides into the same canonical agricultural product concepts, then identify only genuine product-equivalent matches for ${purpose}. Match synonyms and local-language names, but do not confuse distinct species, products, cuts, processing states or forms (for example fresh vs smoked, maize vs millet, cow vs goat). Use category, subcategory, species, condition and description as supporting evidence. Never infer availability or stock; this step only matches identity. Return only IDs from the supplied candidate list. If uncertain, return no match. Do not invent or rewrite IDs.`,
+      instructions: `You are Elevoni's cross-language agricultural product matcher. The buyer's query may be in Nigerian English, Nigerian Pidgin, Hausa, Igbo or Yoruba. Vendor product names/descriptions may independently be written in any of those languages, transliterated, or code-switched. Translate/interpret BOTH sides into the same canonical agricultural product concepts, including common Hausa, Igbo, Yoruba and Nigerian Pidgin product names, market synonyms, transliterations and code-switched terms, then identify only genuine product-equivalent matches for ${purpose}. Use the canonical product concept together with the buyer original words for matching. Match synonyms and local-language names, but do not confuse distinct species, products, cuts, processing states or forms (for example fresh vs smoked, maize vs millet, cow vs goat). Use category, subcategory, species, condition and description as supporting evidence. Never infer availability or stock; this step only matches identity. Return only IDs from the supplied candidate list. If uncertain, return no match. Do not invent or rewrite IDs.`,
       input: [{ role: "user", content: JSON.stringify({ buyerQuery: clean(query, 240), selectedLanguage: language, candidateProducts: candidateRows }) }],
       schema: crossLanguageProductMatchSchema(candidateIds),
       maxOutputTokens: 260,
@@ -91,7 +92,7 @@ async function localizeCustomerReply({ language, fallback, abortSignal, timer })
   const languageName = LANGUAGES[language] || LANGUAGES["en-NG"];
   try {
     const result = await createOpenAIResponse({
-      instructions: `You are Elevoni Assistant. Rewrite the supplied short customer-service message in clear, natural ${languageName} only. The selected language is ${language}. Do not answer the user, switch to English, mix languages, or add information. Preserve meaning, product names, stock status, prices, locations and numbers exactly. For Nigerian Pidgin, use natural Nigerian Pidgin, not formal English. Return only the rewritten message.`,
+      instructions: `You are Elevoni Assistant. Rewrite the supplied short customer-service message in clear, natural ${languageName} only. The selected language is ${language}. Every ordinary word and sentence must be in ${languageName}; do not leave English helper phrases, headings or instructions untranslated. Do not answer the user, switch languages, code-switch, or add information. Preserve exact product identity, names, prices, locations and numbers; product names may be translated naturally when their meaning is clear, but never change the product, species or processing form. For Nigerian Pidgin, use natural Nigerian Pidgin, not formal English. Return only the rewritten message.`,
       input: [{ role: "user", content: fallback }],
       maxOutputTokens: 180,
       abortSignal,
@@ -107,7 +108,7 @@ async function localizeCustomerReply({ language, fallback, abortSignal, timer })
 
 async function understandRequest({ message, language, history, abortSignal, timer }) {
   const languageName = LANGUAGES[language] || LANGUAGES["en-NG"];
-  const instructions = `You are Elevoni Assistant, the customer-facing agricultural marketplace assistant. Understand the customer's request and extract search, navigation, shopping-cart and buyer-demand intent in all five supported languages, including code-switching. Product names may be spoken or typed in Hausa, Igbo, Yoruba or Pidgin even when catalogue listings use English, and vice versa. Translate the product concept into a concise canonical English productName for matching, retain the original local-language phrase among keywords when useful, and do not reject a product merely because the listing uses a different language or spelling. If a buyer wants Elevoni to source a product or submit a specific buying requirement, use intent=demand; do not invent requirement fields. When a customer asks whether Elevoni has, sells, stocks or offers a named product, classify it as intent=search and extract the exact productName plus useful keywords, even if they do not say “find” or “buy”. Search both Elevoni Direct catalogue products and approved independent Marketplace listings before answering product-availability questions. The selected response language is ${languageName} (${language}); all user-facing text generated by the application must use that language. For Nigerian Pidgin, use natural Nigerian Pidgin. Preserve product names, locations, quantities and prices exactly. minPrice and maxPrice are per-unit price filters only when the user explicitly gives a per-unit budget; leave them null for an unclear total budget. Return structured criteria only. Do not invent missing details, listings, prices, stock, farmers, delivery coverage or business policies. Only classify; the server will verify products and apply cart changes. If a customer clearly wants a quantity of an Elevoni Direct catalogue product in any supported language (for example, “I want 5 kilos of smoked catfish”), use intent=cart, action=set_quantity, productName, quantity and unit. Interpret local-language product names and normalize productName to the exact canonical English catalogue concept only when the product meaning is clear; never guess between similar products. Product identity must be compared across languages before concluding that a product is unavailable. Use add_quantity only for an explicitly additional quantity (“add another 2 kg”); subtract_quantity for reducing a quantity; remove_item for removing one product; clear_cart for emptying the cart; view_cart for viewing it; checkout for opening checkout. Do not add independent marketplace vendor listings to the cart: those are enquiry-only. If the product or quantity is unclear, do not guess. If the customer wants to submit a buying requirement or cannot find the product they need, set intent=demand. If the customer asks to navigate, set intent=navigate and destination only when clear. If unsure, use general. Categories: ${PRODUCT_CATEGORIES.join(" | ")}. Subcategories: ${JSON.stringify(SUBCATEGORIES_BY_CATEGORY)}. Conversation history is context, not a source of listing facts.`;
+  const instructions = `You are Elevoni Assistant, the customer-facing agricultural marketplace assistant. Understand the customer's request and extract search, navigation, shopping-cart and buyer-demand intent in all five supported languages, including code-switching. Product names may be spoken or typed in Hausa, Igbo, Yoruba or Pidgin even when catalogue listings use English, and vice versa. Translate the product concept into a concise canonical English productName for matching, retain the original local-language phrase among keywords when useful, and do not reject a product merely because the listing uses a different language or spelling. If a buyer wants Elevoni to source a product or submit a specific buying requirement, use intent=demand; do not invent requirement fields. When a customer asks whether Elevoni has, sells, stocks or offers a named product, classify it as intent=search and extract the exact productName plus useful keywords, even if they do not say “find” or “buy”. Search both Elevoni Direct catalogue products and approved independent Marketplace listings before answering product-availability questions. The selected response language is ${languageName} (${language}). Also classify the dominant language of the CURRENT customer message in responseLanguage. Choose a supported code only when the message is clearly written/spoken in that language; ignore product names, brand names, place names and isolated code-switches. If the message is short, ambiguous or mostly proper names, return unknown so the selected language remains in force. If the customer clearly speaks/writes a different supported language, use that language for the answer and the UI result labels. All user-facing text must be strictly in responseLanguage when it is known, otherwise in the selected language. For Nigerian Pidgin, use natural Nigerian Pidgin. Preserve product names, locations, quantities and prices exactly. minPrice and maxPrice are per-unit price filters only when the user explicitly gives a per-unit budget; leave them null for an unclear total budget. Return structured criteria only. Do not invent missing details, listings, prices, stock, farmers, delivery coverage or business policies. Only classify; the server will verify products and apply cart changes. If a customer clearly wants a quantity of an Elevoni Direct catalogue product in any supported language (for example, “I want 5 kilos of smoked catfish”), use intent=cart, action=set_quantity, productName, quantity and unit. Interpret local-language product names and normalize productName to the exact canonical English catalogue concept only when the product meaning is clear; never guess between similar products. Product identity must be compared across languages before concluding that a product is unavailable. Use add_quantity only for an explicitly additional quantity (“add another 2 kg”); subtract_quantity for reducing a quantity; remove_item for removing one product; clear_cart for emptying the cart; view_cart for viewing it; checkout for opening checkout. Marketplace listings are orderable through the Marketplace cart. When you find a marketplace product, return it as a listing result with a clear add-to-order action; do not claim that it has been added unless the application confirms it. Never treat a vendor listing as an Elevoni Direct product or put it in the direct smoked-catfish cart. If the product or quantity is unclear, do not guess. If the customer wants to submit a buying requirement or cannot find the product they need, set intent=demand. If the customer asks to navigate, set intent=navigate and destination only when clear. If unsure, use general. Categories: ${PRODUCT_CATEGORIES.join(" | ")}. Subcategories: ${JSON.stringify(SUBCATEGORIES_BY_CATEGORY)}. Conversation history is context, not a source of listing facts.`;
   const input = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY).map((item) => ({
     role: item?.role === "assistant" ? "assistant" : "user", content: clean(item?.text, 700),
   })).filter((item) => item.content);
@@ -122,6 +123,7 @@ async function understandRequest({ message, language, history, abortSignal, time
   });
   timer?.log("customer-openai-request-end", { model: result.model });
   const criteria = normalizeCustomerCriteria(result.parsed || {}, message);
+  criteria.responseLanguage = ELEVONI_LANGUAGES[result.parsed?.responseLanguage] ? result.parsed.responseLanguage : "unknown";
   const cartRequest = inferCustomerCartRequest(result.parsed || {}, message);
   return { ...criteria, ...cartRequest };
 }
@@ -132,6 +134,7 @@ function serialiseListing({ product, stockMatch }, criteria) {
   const lga = vendor.lga || vendor.farmAddress?.lga || product.originLocation?.lga || "";
   return {
     id: String(product._id), name: clean(product.name, 120), description: clean(product.description, 260),
+    requestedQuantity: Number(criteria.quantity) > 0 ? Number(criteria.quantity) : 1,
     category: clean(product.category, 80), subcategory: clean(product.subcategory, 80),
     price: Number(product.price), unit: clean(product.unitOfMeasure, 24),
     image: Array.isArray(product.images) ? product.images[0] || "" : "",
@@ -139,6 +142,41 @@ function serialiseListing({ product, stockMatch }, criteria) {
     matchReasons: [criteria.subcategory ? "Product type" : criteria.category ? "Product category" : "Product name", criteria.state && normalizeStateName(state) === normalizeStateName(criteria.state) ? "State" : "", criteria.lga && normalizeLgaName(lga) === normalizeLgaName(criteria.lga) ? "LGA" : "", stockMatch === "sufficient" ? "Recorded stock quantity" : ""].filter(Boolean),
     availability: product.availability || (product.isAvailable ? "Listed as available" : "Not available"),
   };
+}
+
+const listingNameLanguage = Object.freeze({
+  "en-NG": "Nigerian English", "pcm-NG": "Nigerian Pidgin", "ha-NG": "Hausa", "ig-NG": "Igbo", "yo-NG": "Yoruba",
+});
+
+export async function localizeListingNames(listings, language, abortSignal, timer) {
+  const languageName = listingNameLanguage[language] || listingNameLanguage["en-NG"];
+  if (language === "en-NG") return listings.map((listing) => ({ ...listing, localizedName: listing.name }));
+  const products = listings.slice(0, 12).map((listing) => ({ id: listing.id, name: listing.name, category: listing.category, subcategory: listing.subcategory, description: listing.description }));
+  if (!products.length) return listings;
+  const ids = products.map((product) => product.id);
+  const schema = {
+    name: "elevoni_localized_product_names",
+    schema: {
+      type: "object", additionalProperties: false,
+      properties: { names: { type: "array", items: {
+        type: "object", additionalProperties: false,
+        properties: { productId: { type: "string", enum: ids }, localizedName: { type: "string" } },
+        required: ["productId", "localizedName"],
+      } } }, required: ["names"],
+    },
+  };
+  try {
+    const result = await createOpenAIResponse({
+      instructions: `Translate each supplied agricultural product name into natural ${languageName} used by Nigerian buyers. This is a product-label translation task, not a product invention task. Preserve the exact product identity, species, form, processing state and variety; do not add qualities, sizes or stock claims. Keep vendor/business brands and proper names unchanged. If a product term is normally used in English in ${languageName}, it may remain in English. Return only the translated names and the exact supplied product IDs.`,
+      input: [{ role: "user", content: JSON.stringify({ selectedLanguage: language, products }) }],
+      schema, maxOutputTokens: 500, abortSignal,
+    });
+    const translated = new Map((result.parsed?.names || []).filter((item) => ids.includes(String(item.productId)) && clean(item.localizedName, 160)).map((item) => [String(item.productId), clean(item.localizedName, 160)]));
+    return listings.map((listing) => ({ ...listing, localizedName: translated.get(String(listing.id)) || listing.name }));
+  } catch (error) {
+    timer?.log("customer-product-name-localization-failed", { language, code: error?.code || null });
+    return listings.map((listing) => ({ ...listing, localizedName: listing.name }));
+  }
 }
 
 function routeForDestination(destination) {
@@ -159,9 +197,11 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
     const error = new Error("Request cancelled."); error.status = 499; error.code = "NATLAS_CLIENT_ABORTED"; throw error;
   }
   const criteria = await understandRequest({ message: cleanMessage, language, history, abortSignal, timer });
+  if (criteria.responseLanguage && criteria.responseLanguage !== "unknown" && ELEVONI_LANGUAGES[criteria.responseLanguage]) language = criteria.responseLanguage;
 
   if (criteria.action === "view_cart") {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "You can review the items currently in your cart. Nothing has been ordered or paid for yet.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: "Go to cart", abortSignal, timer }), path: "/cart" },
       listings: [],
@@ -169,6 +209,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
   }
   if (criteria.action === "checkout") {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "Your next step is to review your cart and confirm delivery details at checkout. No payment has been made.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: "Review cart and checkout", abortSignal, timer }), path: "/order" },
       listings: [],
@@ -179,6 +220,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
     const verifiedCartProducts = cartIds.length ? await fishModel.find({ _id: { $in: cartIds }, vendorId: null, ...CATALOGUE_QUERY }).select("_id name").lean() : [];
     const cartActions = verifiedCartProducts.map((product) => ({ type: "set_quantity", productId: String(product._id), quantity: 0, productName: clean(product.name, 120) }));
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: cartActions.length ? "I've cleared the items from your cart. You can browse again whenever you're ready." : "Your cart is already empty.", abortSignal, timer }),
       cartActions,
       navigation: { label: await localizeCustomerReply({ language, fallback: "Go to cart", abortSignal, timer }), path: "/cart" },
@@ -198,6 +240,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
     }
     if (match.ambiguous) {
       return {
+      language,
         reply: await localizeCustomerReply({ language, fallback: "I found more than one similar Elevoni Direct product. Please tell me the exact product name so I don't add the wrong item.", abortSignal, timer }),
         listings: [],
       };
@@ -217,7 +260,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
           : resolved.reason === "unit"
             ? "This Elevoni Direct product is sold by kilogram. How many whole kilograms would you like?"
             : "That product is not currently in your cart, so there is nothing to remove or reduce.";
-        return { reply: await localizeCustomerReply({ language, fallback, abortSignal, timer }), listings: [] };
+        return { language, reply: await localizeCustomerReply({ language, fallback, abortSignal, timer }), listings: [] };
       }
       const productName = clean(match.product.name, 120);
       const cartActions = [{ type: "set_quantity", productId, quantity: resolved.quantity, productName }];
@@ -226,18 +269,20 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
         ? `I've updated ${productName} to ${quantityText} in your cart. Please review it before checkout; this is not an order or payment.`
         : `I've removed ${productName} from your cart. No order or payment has been made.`;
       return {
+      language,
         reply: await localizeCustomerReply({ language, fallback, abortSignal, timer }),
         cartActions,
         navigation: { label: await localizeCustomerReply({ language, fallback: "Go to cart", abortSignal, timer }), path: "/cart" },
         listings: [],
       };
     }
-    // If this is not an Elevoni Direct catalogue item, continue into marketplace
-    // discovery only when we have real marketplace search criteria. Marketplace
-    // listings are enquiry-only and are never carted.
+    // If this is not an Elevoni Direct catalogue item, continue into approved
+    // Marketplace discovery. Marketplace items use their own order cart and must
+    // never be inserted into the Elevoni Direct smoked-catfish cart.
     if (!criteria.category && !criteria.subcategory && !criteria.keywords.length) {
       return {
-        reply: await localizeCustomerReply({ language, fallback: "I couldn't find that product in the Elevoni Direct checkout catalogue. You can explore independent Marketplace sellers instead, but their listings require an enquiry with the seller rather than adding them to this cart.", abortSignal, timer }),
+      language,
+        reply: await localizeCustomerReply({ language, fallback: "I couldn't find that product in the Elevoni Direct checkout catalogue. I can look for approved Marketplace listings too. You can add a matching listing to a marketplace order, where availability and delivery are confirmed before payment.", abortSignal, timer }),
         navigation: { label: await localizeCustomerReply({ language, fallback: "Explore marketplace", abortSignal, timer }), path: "/marketplace" },
         listings: [],
       };
@@ -245,6 +290,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
   }
   if (criteria.intent === "demand") {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "I can help you submit exactly what you need so Elevoni can look for suitable approved suppliers. Please complete the buying requirement form. Submitting it does not create an order or confirm stock.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: "Submit a buying requirement", abortSignal, timer }), path: "/marketplace#buyer-demand" },
       listings: [],
@@ -252,6 +298,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
   }
   if (criteria.intent === "navigate" && criteria.destination) {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "I can take you there. Tap the button below to open that part of Elevoni.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: `Open ${criteria.destination === "food-crops" ? "Food Crops" : criteria.destination === "aquaculture-fishery" ? "Aquaculture & Fishery" : criteria.destination === "smoked-catfish" ? "Smoked Catfish" : criteria.destination[0].toUpperCase() + criteria.destination.slice(1)}`, abortSignal, timer }), path: routeForDestination(criteria.destination) },
       listings: [],
@@ -259,12 +306,14 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
   }
   if (/\b(near me|nearby|closest|close to me)\b/i.test(cleanMessage) && !criteria.state && !criteria.lga) {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "Tell me your state or town so I can look for nearby listings. I do not assume your location.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: "Browse the marketplace", abortSignal, timer }), path: "/marketplace" }, listings: [],
     };
   }
   if (!criteria.category && !criteria.subcategory && !criteria.keywords.length && !criteria.productName) {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: "I can help you find livestock, food crops, aquaculture and fishery products. Tell me the product, quantity and the state or town you prefer.", abortSignal, timer }),
       navigation: { label: await localizeCustomerReply({ language, fallback: "Browse the marketplace", abortSignal, timer }), path: "/marketplace" }, listings: [],
     };
@@ -287,8 +336,13 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
     .select("name description category subcategory species condition price unitOfMeasure images vendorId originLocation stockQuantity availability isAvailable updatedAt")
     .populate("vendorId", "businessName state lga farmAddress status")
     .sort({ updatedAt: -1 }).limit(80).lean() : [];
-  const candidateFilter = { ...filter };
-  delete candidateFilter.$or;
+  // Cross-language retrieval must not be narrowed by a category/unit/price
+  // guess made from the buyer's local-language product name. Keep only the
+  // approved/available and explicitly location-scoped vendor boundary.
+  const candidateFilter = {
+    status: "approved", isAvailable: true, availability: { $ne: "Out of stock" },
+    vendorId: { $in: approvedVendorIds },
+  };
   const crossLanguageCandidates = approvedVendorIds.length && (criteria.productName || criteria.keywords.length)
     ? await Product.find(candidateFilter)
       .select("name description category subcategory species condition price unitOfMeasure images vendorId originLocation stockQuantity availability isAvailable updatedAt")
@@ -296,7 +350,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
       .sort({ updatedAt: -1 }).limit(250).lean()
     : [];
   const crossLanguageMatches = await matchProductsAcrossLanguages({
-    query: criteria.productName || criteria.keywords.join(" ") || cleanMessage,
+    query: [criteria.productName, ...criteria.keywords].filter(Boolean).join(" ") || cleanMessage,
     candidates: crossLanguageCandidates,
     language,
     abortSignal,
@@ -308,7 +362,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
   const listings = rankCustomerListings(found, criteria).map((item) => serialiseListing(item, criteria));
   // Search Elevoni Direct alongside approved Marketplace listings. This ensures
   // Direct-only products are recognised even when no vendor has listed them.
-  const directQuery = clean(criteria.productName || criteria.keywords.join(" "), 160);
+  const directQuery = clean([criteria.productName, ...criteria.keywords].filter(Boolean).join(" "), 240);
   if (directQuery) {
     const directCatalogue = await fishModel.find({ ...CATALOGUE_QUERY, vendorId: null })
       .select("name description price image category pricingMode pricingTiers")
@@ -327,7 +381,7 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
       if (criteria.minPrice !== null && firstTierPrice < criteria.minPrice) continue;
       if (criteria.maxPrice !== null && firstTierPrice > criteria.maxPrice) continue;
       listings.push({
-        id: String(fish._id), name: clean(fish.name, 120), description: clean(fish.description, 260),
+        id: String(fish._id), name: clean(fish.name, 120), description: clean(fish.description, 260), requestedQuantity: Number(criteria.quantity) > 0 ? Number(criteria.quantity) : 1,
         category: clean(fish.category || "Smoked Catfish", 80), subcategory: "Smoked Catfish",
         price: firstTierPrice, pricePrefix: fish.pricingMode === "tiered" ? "From" : "",
         unit: "kg", image: clean(fish.image, 500), vendorName: "Elevoni Farms",
@@ -337,8 +391,11 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
       });
     }
   }
+  const localizedListings = await localizeListingNames(listings, language, abortSignal, timer);
+  listings.splice(0, listings.length, ...localizedListings);
   if (!listings.length) {
     return {
+      language,
       reply: await localizeCustomerReply({ language, fallback: ["set_quantity", "add_quantity", "subtract_quantity", "remove_item"].includes(criteria.action)
         ? "I couldn't find a matching product in Elevoni Direct or an approved Marketplace listing. No cart change was made. Try another product name or browse the marketplace."
         : criteria.state || criteria.lga
@@ -357,10 +414,10 @@ export async function answerCustomerElevoniAssistant({ message, language = "en-N
       : "I found matching products in approved Marketplace listings.";
   const reply = await localizeCustomerReply({
     language,
-    fallback: `${["set_quantity", "add_quantity", "subtract_quantity", "remove_item"].includes(criteria.action) ? "These Marketplace results are independent vendor listings and cannot currently be added to the Elevoni Direct checkout cart. You can enquire with those sellers instead. " : ""}${sourceSummary}${locationText ? ` Location filter: ${locationText}.` : ""} These results are not confirmed orders. Confirm current stock, final price and delivery before paying.`,
+    fallback: `${["set_quantity", "add_quantity", "subtract_quantity", "remove_item"].includes(criteria.action) ? "Marketplace listings can be added to a marketplace order. Availability and delivery are confirmed before payment. " : ""}${sourceSummary}${locationText ? ` Location filter: ${locationText}.` : ""} These results are not confirmed orders. Confirm current stock, final price and delivery before paying.`,
     abortSignal,
     timer,
   });
   timer.log("customer-request-end", { matchedListings: listings.length, intent: criteria.intent });
-  return { reply, navigation: { label: await localizeCustomerReply({ language, fallback: hasDirect && !hasMarketplace ? "View Elevoni Direct product" : "See all marketplace listings", abortSignal, timer }), path: hasDirect && !hasMarketplace ? "/#fish-display" : "/marketplace" }, listings, criteria: { category: criteria.category, subcategory: criteria.subcategory, state: criteria.state, lga: criteria.lga, quantity: criteria.quantity, unit: criteria.unit } };
+  return { language, reply, navigation: { label: await localizeCustomerReply({ language, fallback: hasDirect && !hasMarketplace ? "View Elevoni Direct product" : "See all marketplace listings", abortSignal, timer }), path: hasDirect && !hasMarketplace ? "/#fish-display" : "/marketplace" }, listings, criteria: { category: criteria.category, subcategory: criteria.subcategory, state: criteria.state, lga: criteria.lga, quantity: criteria.quantity, unit: criteria.unit } };
 }

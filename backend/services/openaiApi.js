@@ -1,4 +1,6 @@
 
+import { resolveAssistantLanguage } from "../../shared/assistantLanguage.mjs";
+
 const OPENAI_API_BASE = "https://api.openai.com/v1";
 const DEFAULT_TIMEOUT_MS = 45_000;
 
@@ -429,11 +431,11 @@ export async function transcribeOpenAI({
     );
   }
 
+  const detectedLanguage = Array.isArray(result?.languages) ? result.languages[0]?.code || "" : "";
   return {
     text,
-    language: Array.isArray(result?.languages)
-      ? result.languages[0]?.code || languageConfig.transcription
-      : languageConfig.transcription,
+    language: detectedLanguage || languageConfig.transcription,
+    assistantLanguage: resolveAssistantLanguage(detectedLanguage, language, text),
     provider: "openai",
     model: env.OPENAI_TRANSCRIPTION_MODEL || "gpt-transcribe",
     selectedLanguage: language,
