@@ -13,6 +13,7 @@ import {
 import { PRODUCT_CATEGORIES as ACTIVE_MARKETPLACE_CATEGORIES, PRODUCT_UNITS, SUBCATEGORIES_BY_CATEGORY, LEGACY_PRODUCT_SUBCATEGORIES } from "../../shared/categoryConstants.mjs";
 import { isValidProductSubcategory } from "../services/productCategoryValidation.js";
 import { notifyAdmins, notifyUser } from "../services/pushNotifications.js";
+import { matchProductsAcrossLanguages } from "../services/nAtlasCustomer.js";
 
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const validObjectId = (value) => mongoose.Types.ObjectId.isValid(value);
@@ -128,13 +129,53 @@ export const getPublicProducts = async(req, res, next) => {
             filter.vendorId = vendorId;
         }
 
+        let semanticProductIds = [];
         if (search) {
             const expression = new RegExp(escapeRegex(search), "i");
+            // Retrieve a bounded set from the same approved/filtered catalogue,
+            // then use the cross-language semantic matcher. Exact text search is
+            // retained as a fallback and as an additional source of matches.
+            try {
+                const normalizedSearchTerms = String(search).toLowerCase()
+                    .replace(/[^a-z0-9\s-]/g, " ").split(/\s+/)
+                    .filter(term => term.length > 2 && !["want", "buy", "get", "for", "the", "some", "please", "looking", "need", "with", "from", "where", "can", "you", "me"].includes(term))
+                    .slice(0, 8);
+                const tokenFilter = normalizedSearchTerms.length ? {
+                    ...filter,
+                    $or: normalizedSearchTerms.flatMap(term => {
+                        const pattern = new RegExp(escapeRegex(term), "i");
+                        return [{ name: pattern }, { description: pattern }, { species: pattern }, { subcategory: pattern }, { category: pattern }];
+                    })
+                } : filter;
+                const [termCandidates, recentCandidates] = await Promise.all([
+                    Product.find(tokenFilter)
+                        .select("name description category subcategory species condition vendorId")
+                        .populate("vendorId", "businessName state lga farmAddress status")
+                        .sort({ isFeatured: -1, updatedAt: -1 }).limit(180).lean(),
+                    Product.find(filter)
+                        .select("name description category subcategory species condition vendorId")
+                        .populate("vendorId", "businessName state lga farmAddress status")
+                        .sort({ isFeatured: -1, updatedAt: -1 }).limit(100).lean()
+                ]);
+                const semanticCandidates = [...new Map([...termCandidates, ...recentCandidates]
+                    .map(item => [String(item._id), item])).values()].slice(0, 250);
+                const semanticMatches = await matchProductsAcrossLanguages({
+                    query: String(search).slice(0, 240),
+                    candidates: semanticCandidates,
+                    language: "en-NG",
+                    purpose: "customer marketplace search"
+                });
+                semanticProductIds = semanticMatches.map(item => item._id).filter(Boolean);
+            } catch (matchingError) {
+                // The public search must remain available if AI matching is down.
+                semanticProductIds = [];
+            }
             filter.$or = [
                 { name: expression },
                 { description: expression },
                 { species: expression },
-                { subcategory: expression }
+                { subcategory: expression },
+                ...(semanticProductIds.length ? [{ _id: { $in: semanticProductIds } }] : [])
             ];
         }
 
@@ -160,8 +201,21 @@ export const getPublicProducts = async(req, res, next) => {
             (!species || /catfish/i.test(String(species))) && !state) {
             const directDocs = await fishModel.find({ ...CATALOGUE_QUERY, vendorId: null }).lean();
             const searchExpression = search ? new RegExp(escapeRegex(search), "i") : null;
+            let semanticDirectIds = [];
+            if (search && directDocs.length) {
+                try {
+                    const directMatches = await matchProductsAcrossLanguages({
+                        query: String(search).slice(0, 240),
+                        candidates: directDocs.map(fish => ({ ...fish, category: fish.category || "Catfish & Aquaculture", subcategory: "Smoked Catfish", species: "Catfish", condition: "Smoked" })),
+                        language: "en-NG",
+                        purpose: "Elevoni Direct product search"
+                    });
+                    semanticDirectIds = directMatches.map(item => String(item._id));
+                } catch { semanticDirectIds = []; }
+            }
             directProducts = directDocs.filter((fish) => {
-                if (searchExpression && !searchExpression.test(`${fish.name || ""} ${fish.description || ""} smoked catfish catfish Elevoni Direct`)) return false;
+                const text = `${fish.name || ""} ${fish.description || ""} smoked catfish catfish Elevoni Direct`;
+                if (searchExpression && !searchExpression.test(text) && !semanticDirectIds.includes(String(fish._id))) return false;
                 const price = Number(fish.price || 0);
                 if (minPrice !== undefined && price < Number(minPrice)) return false;
                 if (maxPrice !== undefined && price > Number(maxPrice)) return false;
