@@ -120,7 +120,7 @@ const createPaymentHandlers = ({
                     url: "/myorders",
                     tag: `payment-${updated._id}`,
                 }).catch(() => {});
-                void notifyAdmins({ title: "Order payment confirmed", body: `Order ${String(updated._id).slice(-8)} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `direct-order-paid-${updated._id}` });
+                await notifyAdmins({ title: "Order payment confirmed", body: `Order ${String(updated._id).slice(-8)} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `direct-order-paid-${updated._id}` });
                 return res.json({ success: true, message: "Payment verified", data: orderResponse(updated) });
             }
 

@@ -53,7 +53,7 @@ export async function verifyMarketplacePayment(req, res, next) {
       url: "/myorders",
       tag: `marketplace-payment-${order._id}`,
     }).catch(() => {});
-    void notifyAdmins({ title: "Marketplace payment confirmed", body: `Order ${order.reference} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `marketplace-order-paid-${order._id}` });
+    await notifyAdmins({ title: "Marketplace payment confirmed", body: `Order ${order.reference} has been paid and is awaiting fulfilment.`, url: "/orders", tag: `marketplace-order-paid-${order._id}` });
     return res.json({ success: true, message: "Marketplace payment verified.", data: order });
   } catch (error) { return next(error); }
 }

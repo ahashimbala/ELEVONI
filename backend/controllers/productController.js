@@ -423,7 +423,7 @@ export const createVendorProduct = async(req, res, next) => {
             originLocation: { state: profile.state || "FCT Abuja", lga: profile.lga || "" }
         });
 
-        void notifyAdmins({ title: "New vendor listing", body: `${product.name} from ${profile.businessName} is awaiting review.`, url: "/marketplace-products", tag: `vendor-listing-${product._id}` });
+        await notifyAdmins({ title: "New vendor listing", body: `${product.name} from ${profile.businessName} is awaiting review.`, url: "/marketplace-products", tag: `vendor-listing-${product._id}` });
         return res.status(201).json({
             success: true,
             message: "Product submitted for administrative review",
@@ -619,7 +619,7 @@ export const updateVendorProduct = async(req, res, next) => {
         await product.save();
 
         if (req.auth.role !== "admin" && previousStatus !== "pending" && product.status === "pending") {
-            void notifyAdmins({ title: "Vendor listing resubmitted", body: `${product.name} from ${profile.businessName} needs review after an update.`, url: "/marketplace-products", tag: `vendor-listing-resubmitted-${product._id}` });
+            await notifyAdmins({ title: "Vendor listing resubmitted", body: `${product.name} from ${profile.businessName} needs review after an update.`, url: "/marketplace-products", tag: `vendor-listing-resubmitted-${product._id}` });
         }
 
         return res.status(200).json({
@@ -806,7 +806,7 @@ export const adminModerateProduct = async(req, res, next) => {
                 const vendorProfile = await vendorProfileModel.findById(product.vendorId).select("userId businessName").lean();
                 if (vendorProfile?.userId) {
                     const statusBody = status === "approved" ? "Your listing has been approved and is now eligible to appear in the marketplace." : status === "rejected" ? `Your listing was rejected.${product.rejectionReason ? ` Reason: ${product.rejectionReason}` : ""}` : "Your listing was returned to pending review.";
-                    void notifyUser(vendorProfile.userId, { title: "Marketplace listing update", body: `${product.name}: ${statusBody}`, url: "/", tag: `vendor-listing-status-${product._id}-${status}` });
+                    await notifyUser(vendorProfile.userId, { title: "Marketplace listing update", body: `${product.name}: ${statusBody}`, url: "/", tag: `vendor-listing-status-${product._id}-${status}` });
                 }
             } catch {
                 // The moderation result is already saved; a failed notification lookup must not alter the response.

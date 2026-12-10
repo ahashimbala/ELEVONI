@@ -5,9 +5,15 @@ import { sendWebPush, getVapidConfigurationStatus } from "./webPush.js";
 const sendToUser = async (userId, notification) => {
   const config = getVapidConfigurationStatus();
   if (!userId) return { sent: 0, attempted: 0, failed: 0, reason: "missing_user" };
-  if (!config.configured) return { sent: 0, attempted: 0, failed: 0, reason: config.reason };
+  if (!config.configured) {
+    console.warn("[push] Notification skipped: VAPID is not configured", { reason: config.reason });
+    return { sent: 0, attempted: 0, failed: 0, reason: config.reason || "not_configured" };
+  }
   const subscriptions = await PushSubscription.find({ userId }).lean();
-  if (!subscriptions.length) return { sent: 0, attempted: 0, failed: 0, reason: "no_subscriptions" };
+  if (!subscriptions.length) {
+    console.warn("[push] Notification not delivered: recipient has no saved device subscriptions");
+    return { sent: 0, attempted: 0, failed: 0, reason: "no_subscriptions" };
+  }
 
   let sent = 0;
   let failed = 0;
@@ -31,7 +37,9 @@ const sendToUser = async (userId, notification) => {
       if ([404, 410].includes(statusCode)) await PushSubscription.deleteOne({ _id: subscription._id }).catch(() => {});
     }
   }));
-  return { sent, attempted: subscriptions.length, failed, reason: failed ? "delivery_failed" : "accepted_by_push_service", errors };
+  const result = { sent, attempted: subscriptions.length, failed, reason: failed ? "delivery_failed" : "accepted_by_push_service", errors };
+  if (failed) console.warn("[push] Notification delivery had failures", { attempted: result.attempted, sent, failed });
+  return result;
 };
 
 export async function notifyUser(userId, notification) {

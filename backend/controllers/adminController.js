@@ -4,6 +4,7 @@ import userModel from "../models/userModel.js";
 import vendorProfileModel from "../models/vendorProfileModel.js";
 import Product from "../models/Product.js";
 import { statusAfterDecision, validateDecisionNote } from "../services/vendorApplication.js";
+import { notifyUser } from "../services/pushNotifications.js";
 
 const idIsValid = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -49,7 +50,23 @@ export const updateVendorStatus = async (req, res, next) => {
       { new: true, runValidators: true }
     );
     if (!updated) return res.status(409).json({ success: false, message: "Vendor status changed while you were updating it. Reload and try again." });
-    return res.status(200).json({ success: true, message: `Vendor status updated to '${status}'`, data: updated });
+    const notificationDelivery = await notifyUser(updated.userId, {
+      title: "Vendor application update",
+      body: `Your vendor application was ${status}.${note ? ` Review note: ${note}` : ""}`,
+      url: "/apply",
+      tag: `vendor-application-review-${updated._id}-${status}`
+    });
+    return res.status(200).json({
+      success: true,
+      message: `Vendor status updated to '${status}'`,
+      data: updated,
+      notificationDelivery: {
+        status: notificationDelivery.reason,
+        sent: notificationDelivery.sent,
+        attempted: notificationDelivery.attempted,
+        failed: notificationDelivery.failed
+      }
+    });
   } catch (error) { return next(error); }
 };
 

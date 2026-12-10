@@ -127,7 +127,18 @@ const Vendors = ({ url }) => {
       });
       setSelected(readReviewResult(response.data));
       setNote("");
-      toast.success(DECISIONS[decision].success);
+      const delivery = response.data?.notificationDelivery;
+      if (delivery?.status === "no_subscriptions") {
+        toast.warning(`${DECISIONS[decision].success}. The vendor has not enabled push notifications on a device, so no push alert could be delivered.`);
+      } else if (delivery?.failed > 0) {
+        toast.warning(`${DECISIONS[decision].success}, but push delivery failed. Check backend push logs.`);
+      } else if (delivery?.sent > 0) {
+        toast.success(`${DECISIONS[decision].success}. Vendor notification sent.`);
+      } else if (delivery) {
+        toast.warning(`${DECISIONS[decision].success}, but push notification delivery was not confirmed (${delivery.status || "unknown status"}).`);
+      } else {
+        toast.success(DECISIONS[decision].success);
+      }
       await fetchApplications(page);
     } catch (error) {
       const message = readApiError(error, "Unable to record the review decision");

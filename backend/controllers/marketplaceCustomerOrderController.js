@@ -49,13 +49,13 @@ export async function createMarketplaceCustomerOrder(req, res, next) {
       items: snapshots, subtotal, deliveryFee: 0, amount: subtotal, commissionRate, commissionAmount, vendorNetAmount, idempotencyKey: idempotencyKey || null, status: "pending_availability", availabilityDueAt: dueInTwoDays()
     });
     // Notify admin subscribers after the order is persisted. Delivery is best-effort and must not fail checkout.
-    void notifyAdmins({
+    await notifyAdmins({
       title: "New marketplace order",
       body: `${order.reference}: ${order.buyerName} placed an order for ${order.items.length} product(s).`,
       url: "/orders",
       tag: `marketplace-new-order-${order._id}`,
     });
-    void notifyCustomer(order.buyerUserId, { title: "Marketplace order received", body: `Order ${order.reference} was received and is awaiting availability confirmation.`, url: "/myorders", tag: `marketplace-order-created-${order._id}` });
+    await notifyCustomer(order.buyerUserId, { title: "Marketplace order received", body: `Order ${order.reference} was received and is awaiting availability confirmation.`, url: "/myorders", tag: `marketplace-order-created-${order._id}` });
     return res.status(201).json({ success: true, message: "Order received. Elevoni will confirm availability within 2 days before payment.", data: order });
   } catch (error) { return next(error); }
 }

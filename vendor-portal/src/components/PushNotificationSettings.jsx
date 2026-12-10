@@ -61,12 +61,19 @@ export default function PushNotificationSettings() {
             await subscription.unsubscribe().catch(() => {});
             subscription = null;
           } else {
-            await api.post("/api/user/push/subscribe", subscription.toJSON()).catch(() => {});
+            const saveResponse = await api.post("/api/user/push/subscribe", subscription.toJSON());
+            if (saveResponse.data?.success !== true) throw new Error(saveResponse.data?.message || "Could not sync this device's notification subscription.");
           }
         }
         subscriptionRef.current = subscription;
         if (active) { setEnabled(Boolean(subscription)); setSetupReady(Boolean(publicKeyRef.current)); }
-      } catch { if (active) { setEnabled(false); setSetupReady(false); } }
+      } catch (error) {
+        if (active) {
+          setEnabled(false);
+          setSetupReady(false);
+          toast.error(error.response?.data?.message || error.message || "Could not verify this device's notification subscription.");
+        }
+      }
     };
     void check();
     return () => { active = false; };

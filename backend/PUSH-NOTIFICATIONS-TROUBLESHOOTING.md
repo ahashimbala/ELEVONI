@@ -30,3 +30,11 @@ Deploy the updated backend and all three web apps (storefront, vendor portal, ad
 ## 4. Apple `BadJwtToken` (HTTP 403)
 
 Apple's `web.push.apple.com` returns `BadJwtToken` when the VAPID JWT is missing/invalid, signed by the wrong private key, has a `sub` that is not a valid `mailto:` or HTTPS contact URI, has an `aud` that is not the push-service origin, or expires more than 24 hours in the future. This project creates a 12-hour expiry and derives `aud` from the subscription endpoint origin. Check the deployed backend's `VAPID_SUBJECT` first; never use the generated example placeholder. Use a real contact email or public HTTPS URL, redeploy the backend, then trigger a real notification event. Do not rotate VAPID keys unless you also resubscribe each browser/device.
+
+## Recipient subscription checks
+
+A user must enable notifications inside the app they use while signed in. Admin, vendor portal, and storefront each run on their own origin and service-worker scope, so enable notifications separately in each app/device. The browser permission alone is not sufficient; the subscription must be saved by `POST /api/user/push/subscribe`. The app now reports subscription-sync errors instead of silently showing notifications as enabled.
+
+When an admin approves or rejects a vendor application, the admin review response includes `notificationDelivery`. `status: "no_subscriptions"` means the vendor has not saved an enabled device subscription; `status: "delivery_failed"` means the push provider rejected one or more sends; `sent` counts subscriptions accepted by the push provider. Check the backend logs for the matching `[push]` diagnostic.
+
+All controller-triggered push dispatches are awaited before the HTTP handler returns so serverless deployments do not discard background push work.

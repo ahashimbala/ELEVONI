@@ -62,12 +62,19 @@ const PushNotificationSettings = () => {
             await subscription.unsubscribe().catch(() => {});
             subscription = null;
           } else {
-            await axios.post(`${url}/api/user/push/subscribe`, subscription.toJSON(), { headers: { token } }).catch(() => {});
+            const saveResponse = await axios.post(`${url}/api/user/push/subscribe`, subscription.toJSON(), { headers: { token } });
+            if (saveResponse.data?.success !== true) throw new Error(saveResponse.data?.message || "Could not sync this device's notification subscription.");
           }
         }
         subscriptionRef.current = subscription;
         if (active) { setEnabled(Boolean(subscription)); setSetupReady(Boolean(publicKeyRef.current)); }
-      } catch { if (active) { setEnabled(false); setSetupReady(false); } }
+      } catch (error) {
+        if (active) {
+          setEnabled(false);
+          setSetupReady(false);
+          if (token) toast.error(error.response?.data?.message || error.message || "Could not verify this device's notification subscription.");
+        }
+      }
     };
     void check();
     return () => { active = false; };

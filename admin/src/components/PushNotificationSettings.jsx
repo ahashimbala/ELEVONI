@@ -84,16 +84,18 @@ export default function PushNotificationSettings() {
             await subscription.unsubscribe().catch(() => {});
             subscription = null;
           } else {
-            await api.post(`${url}/api/user/push/subscribe`, subscription.toJSON(), { headers: { token } }).catch(() => {});
+            const saveResponse = await api.post(`${url}/api/user/push/subscribe`, subscription.toJSON(), { headers: { token } });
+            if (saveResponse.data?.success !== true) throw new Error(saveResponse.data?.message || "Could not sync this device's notification subscription.");
           }
         }
         subscriptionRef.current = subscription;
         if (active) { setEnabled(Boolean(subscription)); setSetupReady(Boolean(publicKeyRef.current)); }
       } catch (error) {
         if (active) {
-          setSupported(false);
-          setUnavailableReason(error?.message || "Could not register the admin service worker.");
           setEnabled(false);
+          setSetupReady(false);
+          setUnavailableReason(error?.response?.data?.message || error?.message || "Could not verify the admin notification subscription.");
+          toast.error(error?.response?.data?.message || error?.message || "Could not verify the admin notification subscription.");
         }
       }
     };

@@ -25,7 +25,7 @@ export const recordMarketplaceEnquiry = async (req, res, next) => {
             recordSource: "platform_recorded",
             buyerIdentityStatus: "unknown"
         });
-        void notifyUser(product.vendorId.userId, { title: "Marketplace buyer interest", body: `A buyer opened the contact link for ${product.name}. This records enquiry intent, not a confirmed order or sale.`, url: "/buyer-matches", tag: `marketplace-enquiry-${enquiry._id}` });
+        await notifyUser(product.vendorId.userId, { title: "Marketplace buyer interest", body: `A buyer opened the contact link for ${product.name}. This records enquiry intent, not a confirmed order or sale.`, url: "/buyer-matches", tag: `marketplace-enquiry-${enquiry._id}` });
         return res.status(201).json({ success: true, message: "Marketplace enquiry intent recorded", data: { id: enquiry._id } });
     } catch (error) { return next(error); }
 };

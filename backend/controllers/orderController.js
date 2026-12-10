@@ -40,8 +40,8 @@ const createOrderHandlers = ({ OrderModel = orderModel, UserModel = userModel, s
                 paymentReference: null
             }).save();
             await UserModel.findByIdAndUpdate(req.auth.userId, { cartData: {} }).catch(() => {});
-            void notifyAdmins({ title: "New customer order", body: `Order ${String(order._id).slice(-8)} is awaiting confirmation.`, url: "/orders", tag: `new-direct-order-${order._id}` });
-            void notifyCustomer(order.userId, { title: "Order received", body: "Elevoni received your order and will confirm it shortly.", url: "/myorders", tag: `direct-order-created-${order._id}` });
+            await notifyAdmins({ title: "New customer order", body: `Order ${String(order._id).slice(-8)} is awaiting confirmation.`, url: "/orders", tag: `new-direct-order-${order._id}` });
+            await notifyCustomer(order.userId, { title: "Order received", body: "Elevoni received your order and will confirm it shortly.", url: "/myorders", tag: `direct-order-created-${order._id}` });
             return res.status(201).json({ success: true, message: "Manual order recorded for confirmation", orderId: order._id, data: order });
         } catch (error) {
             return res.status(400).json({ success: false, message: error.message || "Unable to create order" });
