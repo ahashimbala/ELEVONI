@@ -379,11 +379,11 @@ const CategoryPage = () => {
         <Link to="/">Home</Link>
         {entry.parent && (
           <>
-            <span aria-hidden="true">/</span>
+            <span aria-hidden="true">&gt;</span>
             <Link to={categoryPath(entry.parent.slug)}>{entry.parent.name}</Link>
           </>
         )}
-        <span aria-hidden="true">/</span>
+        <span aria-hidden="true">&gt;</span>
         <span aria-current="page">{entry.name}</span>
       </nav>
 
