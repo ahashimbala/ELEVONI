@@ -41,6 +41,8 @@ const Vendors = ({ url }) => {
   const [detailError, setDetailError] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({});
 
   const fetchApplications = useCallback(
     async (targetPage = 1) => {
@@ -85,9 +87,12 @@ const Vendors = ({ url }) => {
     setDetailLoading(true);
     setDetailError("");
     setNote("");
+    setEditing(false);
     try {
       const response = await api.get(`${url}/api/vendor/admin/${id}`);
-      setSelected(readVendorDetail(response.data));
+      const detail = readVendorDetail(response.data);
+      setSelected(detail);
+      setEditForm({ businessName: detail.businessName || "", contactName: detail.contactName || "", phone: detail.phone || "", location: detail.location || "", state: detail.state || "", lga: detail.lga || "", description: detail.description || "" });
     } catch (error) {
       setSelected(null);
       setDetailError(readApiError(error, "Unable to load the vendor application"));
@@ -101,6 +106,20 @@ const Vendors = ({ url }) => {
     setSelected(null);
     setDetailError("");
     setNote("");
+    setEditing(false);
+  };
+
+  const saveVendorDetails = async () => {
+    if (!selected || submitting) return;
+    setSubmitting("edit");
+    try {
+      const response = await api.patch(`${url}/api/vendor/admin/${selected.id}`, editForm);
+      setSelected(readVendorDetail(response.data));
+      setEditing(false);
+      toast.success("Vendor application details updated.");
+      await fetchApplications(page);
+    } catch (error) { toast.error(readApiError(error, "Unable to update vendor details")); }
+    finally { setSubmitting(""); }
   };
 
   const submitDecision = async (decision) => {
@@ -277,6 +296,14 @@ const Vendors = ({ url }) => {
                 </button>
               </div>
 
+              <div className="vendor-admin-edit-toolbar">
+                <button type="button" className="vendors-secondary" onClick={() => setEditing((value) => !value)}>{editing ? "Cancel editing" : "Edit application details"}</button>
+              </div>
+              {editing && <div className="vendor-admin-edit-form">
+                {[ ["businessName", "Business name"], ["contactName", "Contact name"], ["phone", "Phone"], ["location", "Location / area"], ["lga", "LGA"], ["state", "State"] ].map(([key, label]) => <label key={key}>{label}<input value={editForm[key] || ""} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}
+                <label className="vendor-edit-wide">Business description<textarea rows={3} value={editForm.description || ""} onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))} /></label>
+                <button type="button" className="vendors-action primary" disabled={Boolean(submitting)} onClick={saveVendorDetails}>{submitting === "edit" ? "Saving…" : "Save application changes"}</button>
+              </div>}
               <p className="vendor-detail-note">{statusNote(selected.status)}</p>
 
               {selected.status !== status && (

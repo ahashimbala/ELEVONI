@@ -44,6 +44,27 @@ const MarketplaceProducts = ({ url }) => {
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
 
+  const editListing = async (product) => {
+    if (submitting) return;
+    const name = window.prompt("Product name", product.name || "");
+    if (name === null) return;
+    const description = window.prompt("Product description", product.description || "");
+    if (description === null) return;
+    const priceText = window.prompt("Price (NGN)", String(product.price ?? ""));
+    if (priceText === null) return;
+    const stockText = window.prompt("Stock quantity", String(product.stockQuantity ?? 0));
+    if (stockText === null) return;
+    const price = Number(priceText); const stockQuantity = Number(stockText);
+    if (!name.trim() || !Number.isFinite(price) || price < 0 || !Number.isFinite(stockQuantity) || stockQuantity < 0) { toast.error("Enter a valid name, price and stock quantity."); return; }
+    setSubmitting(product._id);
+    try {
+      const response = await api.patch(`${url}/api/products/admin/${product._id}`, { name: name.trim(), description, price, stockQuantity });
+      setProducts((current) => current.map((item) => item._id === product._id ? response.data.data : item));
+      toast.success("Product listing updated.");
+    } catch (editError) { toast.error(editError.response?.data?.message || "Unable to update this listing"); }
+    finally { setSubmitting(""); }
+  };
+
   const moderate = async (product, nextStatus) => {
     if (submitting) return;
     if (nextStatus === "approved" && product.vendorId?.status && product.vendorId.status !== "approved") {
@@ -94,7 +115,7 @@ const MarketplaceProducts = ({ url }) => {
           {(product.media?.length > 0 || product.images?.length > 1) && <div className="moderation-media-review" aria-label="Submitted product images and videos">{(product.media?.length ? product.media : (product.images || []).map(url => ({url,type:"image"}))).map((media,index) => <div className="moderation-media-review-item" key={`${media.url}-${index}`}>{media.type === "video" ? <video src={media.url} controls preload="metadata" aria-label={`${product.name} video ${index+1}`} /> : <img src={media.url} alt={`${product.name} image ${index+1}`} loading="lazy" />}<small>{media.type === "video" ? "Video" : "Image"} {index+1}</small></div>)}</div>}
           <div className="moderation-product-info"><div className="moderation-product-top"><h2>{product.name}</h2><span className={`moderation-status moderation-status-${product.status}`}>{label(product.status)}</span></div><p className="moderation-product-vendor">{product.vendorId?.businessName || "No vendor profile linked"} {vendorLocation(product.vendorId) ? `· ${vendorLocation(product.vendorId)}` : ""}</p><p className="moderation-product-description">{product.description || "No description provided."}</p><div className="moderation-product-meta"><strong>{formatMoney(product.price)} / {product.unitOfMeasure || "unit"}</strong><span>Stock: {product.stockQuantity ?? 0}</span><span>{product.sector || (product.category === "Fishery Products & Equipment" ? "Fisheries" : product.category === "Catfish & Aquaculture" ? "Aquaculture" : product.category === "Food Crops" ? "Food Crops" : "Livestock")}</span><span>{product.category}</span>{product.subcategory && <span>{product.subcategory}</span>}{product.species && <span>{product.category === "Food Crops" ? "Variety" : "Species"}: {product.species}</span>}{product.condition && <span>Condition: {product.condition}</span>}{product.productionMethod && <span>Method: {product.productionMethod}</span>}{product.weightRange && <span>Size: {product.weightRange}</span>}{product.availability && <span>Availability: {product.availability}</span>}<span>Vendor: {label(product.vendorId?.status || "unknown")}</span></div>{product.status === "rejected" && product.rejectionReason && <p className="moderation-reason">Previous reason: {product.rejectionReason}</p>}
             {product.status !== "approved" && <label className="moderation-note-label">Review note / rejection reason<textarea rows="2" value={notes[product._id] || ""} onChange={(event) => setNotes((current) => ({ ...current, [product._id]: event.target.value.slice(0, 500) }))} placeholder="Explain what needs to be fixed, if applicable" /></label>}
-            <div className="moderation-actions">{product.status !== "approved" && <button type="button" className="moderation-approve" disabled={Boolean(submitting)} onClick={() => moderate(product, "approved")}>{submitting === product._id ? "Saving…" : "Approve listing"}</button>}{product.status !== "rejected" && <button type="button" className="moderation-reject" disabled={Boolean(submitting)} onClick={() => moderate(product, "rejected")}>Reject</button>}{product.status !== "pending" && <button type="button" className="moderation-secondary" disabled={Boolean(submitting)} onClick={() => moderate(product, "pending")}>Return to pending</button>}</div>
+            <div className="moderation-actions"><button type="button" disabled={Boolean(submitting)} onClick={() => editListing(product)}>Edit listing</button>{product.status !== "approved" && <button type="button" className="moderation-approve" disabled={Boolean(submitting)} onClick={() => moderate(product, "approved")}>{submitting === product._id ? "Saving…" : "Approve listing"}</button>}{product.status !== "rejected" && <button type="button" className="moderation-reject" disabled={Boolean(submitting)} onClick={() => moderate(product, "rejected")}>Reject</button>}{product.status !== "pending" && <button type="button" className="moderation-secondary" disabled={Boolean(submitting)} onClick={() => moderate(product, "pending")}>Return to pending</button>}</div>
           </div>
         </article>)}</div>
         <Pagination pagination={{ page, limit: pageSize, total: filteredProducts.length, totalPages: pages, hasPrevious: page > 1, hasNext: page < pages }} onPageChange={setPage} />

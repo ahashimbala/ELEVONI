@@ -446,3 +446,5 @@
 .vendor-card.selected { border-color:#7c8760; box-shadow:0 0 0 1px #7c8760 inset; }
 .vendors-review { background:#25301f; }
 .vendors-review:hover { background:#3e4b34; }
+
+.vendor-admin-edit-toolbar{display:flex;justify-content:flex-end;margin:12px 0}.vendor-admin-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;margin:12px 0 18px;border:1px solid #e2e6dc;border-radius:10px;background:#fafbf8}.vendor-admin-edit-form label{display:grid;gap:5px;color:#4f574b;font-size:12px;font-weight:650}.vendor-admin-edit-form input,.vendor-admin-edit-form textarea{width:100%;box-sizing:border-box;border:1px solid #dfe4da;border-radius:7px;padding:9px;background:#fff;color:#20251d;font:inherit;font-weight:400}.vendor-admin-edit-form .vendor-edit-wide{grid-column:1/-1}.vendor-admin-edit-form button{grid-column:1/-1;justify-self:start}@media(max-width:600px){.vendor-admin-edit-form{grid-template-columns:1fr}.vendor-admin-edit-form .vendor-edit-wide{grid-column:auto}}

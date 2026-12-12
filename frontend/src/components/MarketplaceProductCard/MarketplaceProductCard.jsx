@@ -14,6 +14,8 @@ const MarketplaceProductCard = ({ product }) => {
   const image = firstMedia?.url || product.images?.[0];
   const isVideo = firstMedia?.type === "video";
   const directProduct = product._source === "direct_catalogue";
+  const vendor = product.vendorId;
+  const vendorLocation = [vendor?.lga || vendor?.farmAddress?.lga, vendor?.state || vendor?.farmAddress?.state].filter(Boolean).join(", ") || vendor?.location || vendor?.farmAddress?.area || "Location not provided";
   const add = async () => {
     if (directProduct) {
       const fish = fish_list.find(item => String(item._id) === String(product._id));
@@ -35,6 +37,7 @@ const MarketplaceProductCard = ({ product }) => {
     </Link>
     <div className="marketplace-product-content">
       <p className="marketplace-vendor-name">{product.vendorId?.businessName || "Elevoni Direct"}</p>
+      {!directProduct && <p className="marketplace-vendor-location"><span aria-hidden="true">⌖</span> {vendorLocation}</p>}
       <h3><Link to={`/product/${product._id}${directProduct ? "?source=direct-catalogue" : ""}`}>{product.name}</Link></h3>
       {product.subcategory && <p className="marketplace-product-description">{product.subcategory}</p>}
       <div className="marketplace-product-bottom"><div><strong>{formatNaira(product.price)}</strong><span> / {product.unitOfMeasure || "unit"}</span></div><span className="marketplace-stock-note">{directProduct ? "Sold directly by Elevoni" : "Availability confirmed before payment"}</span></div>

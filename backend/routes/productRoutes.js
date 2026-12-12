@@ -10,6 +10,7 @@ import {
     deleteVendorProduct,
     adminGetAllProducts,
     adminModerateProduct,
+    adminUpdateProductListing,
     getVendorMediaUploadSignature,
 } from "../controllers/productController.js";
 
@@ -72,6 +73,13 @@ router.get(
     verifyToken,
     requireRole("admin"),
     adminGetAllProducts
+);
+
+router.patch(
+    "/admin/:id",
+    verifyToken,
+    requireRole("admin"),
+    adminUpdateProductListing
 );
 
 router.patch(

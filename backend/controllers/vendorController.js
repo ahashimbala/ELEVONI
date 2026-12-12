@@ -171,6 +171,35 @@ export const getVendorApplication = async (req, res) => {
     }
 };
 
+
+export const adminUpdateVendorApplication = async (req, res) => {
+    if (!isValidId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid vendor application ID" });
+    const allowed = ["businessName", "contactName", "phone", "location", "state", "lga", "description"];
+    const updates = {};
+    for (const key of allowed) {
+        if (req.body?.[key] !== undefined) {
+            if (typeof req.body[key] !== "string") return res.status(400).json({ success: false, message: `${key} must be text` });
+            const value = req.body[key].trim();
+            const max = key === "description" ? 1000 : key === "phone" ? 40 : 120;
+            if (value.length > max || (["businessName", "contactName", "location"].includes(key) && value.length < 2)) return res.status(400).json({ success: false, message: `Invalid ${key}` });
+            updates[key] = value;
+        }
+    }
+    if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No editable fields supplied" });
+    if (updates.state !== undefined) updates["farmAddress.state"] = updates.state;
+    if (updates.lga !== undefined) updates["farmAddress.lga"] = updates.lga;
+    if (updates.location !== undefined) updates["farmAddress.area"] = updates.location;
+    try {
+        const existing = await vendorProfileModel.findById(req.params.id);
+        if (!existing) return res.status(404).json({ success: false, message: "Vendor application not found" });
+        const updated = await vendorProfileModel.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true });
+        if (updates.contactName !== undefined) await userModel.findByIdAndUpdate(existing.userId, { $set: { name: updates.contactName } });
+        return res.status(200).json({ success: true, message: "Vendor application details updated", application: adminVendorApplication(updated) });
+    } catch (error) {
+        return res.status(400).json({ success: false, message: error.message || "Unable to update vendor application" });
+    }
+};
+
 export const reviewVendorApplication = async (req, res) => {
     const { decision, note } = req.body || {};
     if (typeof decision !== "string" || !VENDOR_DECISION_NAMES.includes(decision)) {

@@ -749,6 +749,29 @@ export const adminGetAllProducts = async(req, res, next) => {
     }
 };
 
+export const adminUpdateProductListing = async (req, res, next) => {
+    try {
+        if (!validObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid product ID" });
+        const allowed = ["name", "description", "price", "unitOfMeasure", "stockQuantity", "availability", "species", "condition", "productionMethod", "weightRange"];
+        const updates = {};
+        for (const key of allowed) {
+            if (req.body?.[key] === undefined) continue;
+            const value = req.body[key];
+            if (["price", "stockQuantity"].includes(key)) {
+                const number = Number(value);
+                if (!Number.isFinite(number) || number < 0) return res.status(400).json({ success: false, message: `${key} must be a non-negative number` });
+                updates[key] = number;
+            } else if (typeof value === "string") updates[key] = value.trim();
+            else return res.status(400).json({ success: false, message: `${key} must be text` });
+        }
+        if (updates.name !== undefined && !updates.name) return res.status(400).json({ success: false, message: "Product name is required" });
+        if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: "No editable listing fields supplied" });
+        const product = await Product.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true }).populate("vendorId", "businessName location state lga farmAddress status");
+        if (!product) return res.status(404).json({ success: false, message: "Product not found" });
+        return res.status(200).json({ success: true, message: "Listing updated", data: product });
+    } catch (error) { return next(error); }
+};
+
 export const adminModerateProduct = async(req, res, next) => {
     try {
         if (!validObjectId(req.params.id)) {
